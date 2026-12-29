@@ -43,7 +43,7 @@ Clearing the browser's site data deletes your projects. Keep a backup.
 
 ## Deploy
 
-The app is static. For Cloudflare Workers: `npm run build && npx wrangler@4.177.0 deploy`, then attach `studio.chemilva.com` to the `chemilva-studio` Worker. Data is stored per origin, so publish on the final domain from the start: projects do not follow to another address.
+The app is static. For Cloudflare Workers: `npm run build && npx wrangler@4.177.0 deploy`, which also attaches `studio.chemilva.com`. Data is stored per origin, so publish on the final domain from the start: projects do not follow to another address.
 
 ## Layout
 

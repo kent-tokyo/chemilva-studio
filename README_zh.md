@@ -28,7 +28,7 @@ npm run test:e2e
 
 ## 部署
 
-这是静态应用。部署到 Cloudflare Workers：运行 `npm run build && npx wrangler@4.177.0 deploy`，然后将 `studio.chemilva.com` 绑定到 `chemilva-studio` Worker。数据按源（origin）存储，请从一开始就使用正式域名发布，项目不会迁移到其他地址。
+这是静态应用。部署到 Cloudflare Workers：运行 `npm run build && npx wrangler@4.177.0 deploy`，同时会绑定 `studio.chemilva.com`。数据按源（origin）存储，请从一开始就使用正式域名发布，项目不会迁移到其他地址。
 
 ## 操作
 

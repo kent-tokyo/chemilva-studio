@@ -28,7 +28,7 @@ npm run test:e2e
 
 ## 公開
 
-静的アプリです。Cloudflare Workersには `npm run build && npx wrangler@4.177.0 deploy` で配置し、`chemilva-studio` Workerに `studio.chemilva.com` を接続します。データはオリジンごとに保存されるため、最初から本番のドメインで公開してください。別のアドレスにはプロジェクトが引き継がれません。
+静的アプリです。Cloudflare Workersには `npm run build && npx wrangler@4.177.0 deploy` で配置すると、`studio.chemilva.com` の接続も行われます。データはオリジンごとに保存されるため、最初から本番のドメインで公開してください。別のアドレスにはプロジェクトが引き継がれません。
 
 ## 操作
 
