@@ -36,7 +36,7 @@ export function CommandMenu({ open, onOpenChange }: { open: boolean; onOpenChang
           <CommandGroup heading={t('command.pages')}>
             <CommandItem onSelect={run(() => navigate('/'))}>{t('nav.home')}</CommandItem>
             <CommandItem onSelect={run(() => navigate('/substances'))}>{t('nav.substances')}</CommandItem>
-            {(['suppliers', 'materials', 'products'] as const).map((page) => (
+            {(['suppliers', 'materials', 'products', 'ghs'] as const).map((page) => (
               <CommandItem key={page} onSelect={run(() => navigate(`/${page}`))}>
                 {t(`nav.${page}`)}
               </CommandItem>

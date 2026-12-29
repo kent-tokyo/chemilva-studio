@@ -1,15 +1,74 @@
-import init, { regulatory_lookup_json } from '@kent-tokyo/chemilva'
+import init, {
+  classify_mixture_json,
+  ghs_endpoint_label,
+  ghs_lookup_json,
+  GhsCatalog,
+  mixture_evaluate_json,
+  regulatory_lookup_json,
+} from '@kent-tokyo/chemilva'
 import wasmUrl from '@kent-tokyo/chemilva/chemilva_wasm_bg.wasm?url'
-import { lookupSchema, type EngineRequest, type EngineResponse } from './schema'
+import { classificationSchema, ghsLookupSchema, lookupSchema, mixtureReportSchema, type EngineRequest, type EngineResponse } from './schema'
 import { availableLaws, labelsFor, screenItems } from './screen'
 
 let ready: Promise<unknown> | undefined
+
+/** Input the engine refuses is an answer for the screen, not an engine failure. */
+function answer<T>(work: () => T): { ok: true; value: T } | { ok: false; message: string } {
+  try {
+    return { ok: true, value: work() }
+  } catch (error) {
+    return { ok: false, message: String(error) }
+  }
+}
+
+function endpointLabels(endpoints: string[], lang: string): Record<string, string> {
+  return Object.fromEntries(endpoints.map((key) => [key, ghs_endpoint_label(key, lang) ?? key]))
+}
 
 function run(request: EngineRequest): { data: unknown; codes: string[] } {
   switch (request.type) {
     case 'laws': {
       const laws = availableLaws()
       return { data: laws, codes: laws }
+    }
+    case 'classify': {
+      const data = answer(() => {
+        const report = classificationSchema.parse(
+          JSON.parse(classify_mixture_json(JSON.stringify(request.mixture), request.ruleBook)),
+        )
+        const keys = report.outcomes.map((o) => o.endpoint)
+        return {
+          report,
+          names: { ja: endpointLabels(keys, 'ja'), en: endpointLabels(keys, 'en'), 'zh-CN': endpointLabels(keys, 'zh-cn') },
+        }
+      })
+      return { data, codes: [] }
+    }
+    case 'mixture': {
+      const data = answer(() =>
+        mixtureReportSchema.parse(JSON.parse(mixture_evaluate_json(JSON.stringify(request.mixture), request.asOf))),
+      )
+      const statuses = data.ok ? data.value.assessments.map((a) => a.status) : []
+      return { data, codes: [...new Set(statuses)] }
+    }
+    case 'ghsCheck': {
+      const data = answer(() => {
+        new GhsCatalog(request.datasets).free()
+        return true
+      })
+      return { data, codes: [] }
+    }
+    case 'ghsLookup': {
+      const data = answer(() =>
+        request.cas.map((cas) =>
+          ghsLookupSchema.parse(
+            JSON.parse(
+              ghs_lookup_json(JSON.stringify({ cas }), request.jurisdiction, request.asOf, request.datasets),
+            ),
+          ),
+        ),
+      )
+      return { data, codes: [] }
     }
     case 'lookup': {
       const json = regulatory_lookup_json(JSON.stringify(request.query), request.jurisdiction, request.asOf)

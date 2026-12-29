@@ -1,0 +1,77 @@
+[
+ {
+  "schema_version": 1,
+  "id": "synthetic-qa",
+  "jurisdiction": "JP",
+  "edition": "Synthetic QA only",
+  "available_from": "2026-01-01",
+  "available_until": "2030-01-01",
+  "source": {
+   "url": "https://example.invalid/synthetic",
+   "download_url": "https://example.invalid/synthetic",
+   "terms_url": "https://example.invalid/synthetic",
+   "publisher": "Synthetic test fixture; not chemical hazard information",
+   "title": "Synthetic QA only",
+   "retrieved_on": "2026-12-27",
+   "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+   "attribution": "Synthetic test data",
+   "transformation": "None"
+  },
+  "records": [
+   {
+    "id": "synthetic-toluene",
+    "names": [
+     "synthetic-toluene"
+    ],
+    "cas_numbers": [
+     "108-88-3"
+    ],
+    "source_cas_raw": "108-88-3",
+    "classifications": [
+     {
+      "endpoint": "carcinogenicity",
+      "raw": "区分2",
+      "state": "classified",
+      "categories": [
+       "2"
+      ],
+      "label_elements_reported": false,
+      "hazard_statements": [],
+      "precautionary_statements": [],
+      "pictograms": [],
+      "signal_words": [],
+      "classified_in": null,
+      "guidance": null,
+      "source_locator": "synthetic"
+     }
+    ]
+   },
+   {
+    "id": "synthetic-acetone",
+    "names": [
+     "synthetic-acetone"
+    ],
+    "cas_numbers": [
+     "67-64-1"
+    ],
+    "source_cas_raw": "67-64-1",
+    "classifications": [
+     {
+      "endpoint": "carcinogenicity",
+      "raw": "区分に該当しない",
+      "state": "not_classified",
+      "categories": [],
+      "label_elements_reported": false,
+      "hazard_statements": [],
+      "precautionary_statements": [],
+      "pictograms": [],
+      "signal_words": [],
+      "classified_in": null,
+      "guidance": null,
+      "source_locator": "synthetic"
+     }
+    ]
+   }
+  ]
+ }
+]

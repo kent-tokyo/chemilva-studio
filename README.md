@@ -4,7 +4,7 @@
 
 A browser app for chemical product safety work, built on the [Chemilva](https://github.com/kent-tokyo/chemilva) engine. Data stays in your browser. It does not certify legal compliance.
 
-Version 0.3.0 (Phase 03): substance search, checks against Japanese regulation lists, batch checks, and versioned suppliers, materials and products. Composition totals are not available until the engine can expand formulations (chemilva#40). Documents come in later phases ([plan](docs/plan.md), Japanese).
+Version 0.4.0 (Phase 04): comparison of up to two plans against a product version, GHS classification support from your own datasets, and substance search, checks against Japanese regulation lists, batch checks, and versioned suppliers, materials and products. Composition totals are not available until the engine can expand formulations (chemilva#40). Documents come in later phases ([plan](docs/plan.md), Japanese).
 
 ## Run it
 
@@ -39,8 +39,14 @@ npm run test:e2e
 
 **Formulations**: under **Materials** or **Products**, create a record and add lines, or paste rows such as `108-88-3\t70` or `M-001\t60-70\t%\tmass\tSDS p.3`. **Issue this version** freezes it. After revising a material, **Where used** drafts a switch for each product.
 
+**Compare**: on a product with an issued version, **Compare formulations** starts plan A or B. Import GHS data under **GHS data**, confirm a record for each substance, then adopt a plan as a new version. Products that contain materials are not evaluated yet.
+
 Clearing the browser's site data deletes your projects. Keep a backup.
 
 ## Layout
 
 `src/features` screens, `src/lib/engine` WASM in a Web Worker, `src/lib/db` IndexedDB (Dexie), `src/lib/io` backup format, `src/i18n` dictionaries, `src/components/ui` shadcn/ui.
+
+## License
+
+MIT OR Apache-2.0, at your option: see [LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE) and [NOTICE](NOTICE). The bundled engine includes public data with its own terms: see Chemilva's [third-party notices](https://github.com/kent-tokyo/chemilva/blob/master/THIRD_PARTY_NOTICES.md).

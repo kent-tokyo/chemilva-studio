@@ -73,7 +73,63 @@ export interface Revision {
   issuedAt: string | null
 }
 
+/** A comparison draft of a product. It becomes a revision only when adopted. */
+export interface Scenario {
+  id: string
+  projectId: string
+  itemId: string
+  slot: 'a' | 'b'
+  baseRevisionId: string
+  basis: Basis
+  lines: Line[]
+  updatedAt: string
+}
+
+/** Published GHS facts the user imported; `json` is one dataset exactly as read. */
+export interface GhsDataset {
+  id: string
+  projectId: string
+  datasetId: string
+  jurisdiction: string
+  edition: string
+  availableFrom: string
+  availableUntil: string
+  publisher: string
+  termsUrl: string
+  json: string
+  importedAt: string
+}
+
+/** What a person confirmed about a substance, kept apart from the candidates. */
+export interface SubstanceReview {
+  id: string
+  projectId: string
+  substanceId: string
+  /** PRTR ordinance numbers the substance was confirmed to belong to. */
+  groups: string[]
+  groupSource: string
+  ghs: { datasetId: string; recordId: string; classifications: Record<string, string> } | null
+  confirmedAt: string
+}
+
+export type Answer = 'yes' | 'no' | 'unknown'
+
+/** Facts about a product that composition alone cannot tell. */
+export interface EvaluationInput {
+  itemId: string
+  projectId: string
+  complete: boolean
+  state: 'solid_or_liquid' | 'gas' | ''
+  viscosity: string
+  facts: Record<string, Answer>
+  factSource: string
+}
+
 export type StudioDb = Dexie & {
+  scenarios: EntityTable<Scenario, 'id'>
+  ghsDatasets: EntityTable<GhsDataset, 'id'>
+  reviews: EntityTable<SubstanceReview, 'id'>
+  inputs: EntityTable<EvaluationInput, 'itemId'>
   suppliers: EntityTable<Supplier, 'id'>
   items: EntityTable<Item, 'id'>
   revisions: EntityTable<Revision, 'id'>
@@ -93,6 +149,12 @@ export function createDb(name: string): StudioDb {
     items: 'id, projectId, &[projectId+code]',
     revisions: 'id, projectId, itemId, &[itemId+number]',
   })
+  db.version(4).stores({
+    scenarios: 'id, projectId, &[itemId+slot]',
+    ghsDatasets: 'id, projectId, &[projectId+datasetId]',
+    reviews: 'id, projectId, &[projectId+substanceId]',
+    inputs: 'itemId, projectId',
+  })
   return db
 }
 
@@ -102,6 +164,6 @@ export const databases: Record<Workspace, StudioDb> = {
   demo: createDb('chemilva-studio-demo'),
 }
 
-export function newId(kind: 'prj' | 'att' | 'sub' | 'sup' | 'itm' | 'rev', workspace: Workspace = 'real'): string {
+export function newId(kind: 'prj' | 'att' | 'sub' | 'sup' | 'itm' | 'rev' | 'scn' | 'ghs' | 'rvw', workspace: Workspace = 'real'): string {
   return `${workspace === 'demo' ? 'demo_' : ''}${kind}_${crypto.randomUUID()}`
 }
