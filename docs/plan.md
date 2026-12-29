@@ -38,14 +38,14 @@
 
 1. **土台** Node 22 と npm を `.nvmrc`、`engines`、`packageManager` で固定。Vite + React + TypeScript strict。依存は完全固定。`@playwright/test` は 1.63.0。
 2. **共通UI** shadcn CLI で初期化し、Sidebar、Breadcrumb、Command、Dialog、AlertDialog、Field、Select、Badge、Alert、Sonner を入れる。色は意味別 CSS 変数。フォントはシステムフォントか自前配信。
-3. **辞書** ja（既定）、en、zh-CN。キーの欠落を型またはテストで検出する。
+3. **辞書** en（既定）、ja、zh-CN。保存済みの選択がなければ英語で表示する。キーの欠落を型またはテストで検出する。
 4. **保存** Dexie に `projects`、`settings`、`attachments`。ID は実データとデモで接頭辞を分け、デモは別データベースに置く。保存状態は保存中・保存済み・失敗。
 5. **バックアップ** JSON 1ファイル。`formatVersion`、`createdAt`、`appVersion`、全レコード、添付目録、SHA-256。復元は「読取→形式版→整合性→スキーマ」の検査をすべて通した後、新しいプロジェクト ID で1トランザクションに登録する。
 6. **エンジン** Worker 内で WASM を初期化。`regulatory_lookup_json` を要求 ID 付きで呼び、Zod で応答を検証し、例外を型付きエラーに変換。読込失敗時は再試行ボタンを出し、保存データの閲覧と書き出しは続けられる。
 7. **画面** `/` はプロジェクト一覧と最初の操作、`/settings` は言語、バックアップ・復元、エンジン確認。Cmd/Ctrl+K で移動とプロジェクト切替。
 8. **テスト** 単体（検査、移行拒否、辞書）、契約（実 WASM、公式テスト入力 `{"cas":"71-43-2"}`, `JP`, `2026-12-27`）、E2E（受入テスト全件）。
 9. **CI** lint、typecheck、test、build、test:e2e。Actions は SHA で固定、権限は読取のみ。
-10. **文書** README（日本語）、`docs/progress/01.md` に受入条件ごとの達成状況と画面を残す。
+10. **文書** README（英語を基本とし、日本語版と簡体字版を併設）、`docs/progress/01.md` に受入条件ごとの達成状況と画面を残す。
 
 ### 受入条件とテストの対応
 
