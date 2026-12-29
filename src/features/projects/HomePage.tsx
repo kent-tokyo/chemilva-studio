@@ -1,3 +1,4 @@
+import { InventorySummary } from '@/features/inventory/Summary'
 import { ImpactSummary } from '@/features/impact/ImpactSummary'
 import { Due } from '@/features/received/Due'
 import { FolderPlus, MoreHorizontal } from 'lucide-react'
@@ -127,6 +128,7 @@ export function HomePage() {
       />
       <ImpactSummary />
       <Due />
+      <InventorySummary />
     </section>
   )
 }

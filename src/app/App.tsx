@@ -59,7 +59,14 @@ const TradePage = lazy(() => import('@/features/trade/TradePage').then((m) => ({
 const TransportPage = lazy(() => import('@/features/trade/TransportPage').then((m) => ({ default: m.TransportPage })))
 const ReviewPage = lazy(() => import('@/features/trade/ReviewPage').then((m) => ({ default: m.ReviewPage })))
 
+const InventoryPage = lazy(() => import('@/features/inventory/InventoryPage').then((m) => ({ default: m.InventoryPage })))
+const ContainerPage = lazy(() => import('@/features/inventory/ContainerPage').then((m) => ({ default: m.ContainerPage })))
+const SafetyPage = lazy(() => import('@/features/safety/SafetyPage').then((m) => ({ default: m.SafetyPage })))
+const WorkPage = lazy(() => import('@/features/safety/WorkPage').then((m) => ({ default: m.WorkPage })))
+
 const titles = {
+  '/inventory': 'nav.inventory',
+  '/safety': 'nav.safety',
   '/trade': 'nav.trade',
   '/transport': 'nav.transport',
   '/reviews': 'trade.title',
@@ -206,6 +213,11 @@ export function App() {
                   <Route path="/trade" element={<TradePage />} />
                   <Route path="/transport" element={<TransportPage />} />
                   <Route path="/reviews/:id" element={<ReviewPage />} />
+                  <Route path="/inventory" element={<InventoryPage />} />
+                  <Route path="/inventory/:id" element={<ContainerPage />} />
+                  <Route path="/safety" element={<SafetyPage />} />
+                  <Route path="/safety/new" element={<WorkPage />} />
+                  <Route path="/safety/:id" element={<WorkPage />} />
                   <Route path="/imports" element={<ImportsPage />} />
                   <Route path="/settings" element={<SettingsPage />} />
                   <Route path="*" element={<Navigate to="/" replace />} />

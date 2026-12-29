@@ -1,3 +1,4 @@
+import { units, workFields, type WorkField } from '@/lib/inventory/model'
 import { z } from 'zod'
 import { bases, lineSchema } from '@/lib/composition/model'
 import { reviewKinds } from '@/lib/trade/schema'
@@ -6,10 +7,10 @@ import { elementSchema, paperSchema } from '@/lib/label/model'
 import { rowSchema } from '@/lib/received/model'
 import { fieldTypes, MAX_FIELDS, MAX_TEXT } from '@/lib/masters/model'
 import { documentSchema } from '@/lib/sds/model'
-import { newId, type CustomMaster, type CustomRecord, type ItemLink, type EvaluationInput, type GhsDataset, type Scenario, type SdsRecord, type SdsRevision, type FieldDef, type ReceivedDoc, type LabelRecord, type LabelTemplate, type RegDataset, type Assessment, type CustomerList, type TradeReview, type SubstanceReview, type Attachment, type Project, type StudioDb, type Substance } from '@/lib/db/db'
+import { newId, type CustomMaster, type CustomRecord, type ItemLink, type EvaluationInput, type GhsDataset, type Scenario, type SdsRecord, type SdsRevision, type FieldDef, type ReceivedDoc, type LabelRecord, type LabelTemplate, type RegDataset, type Assessment, type CustomerList, type TradeReview, type Location, type Container, type StockMove, type Work, type SubstanceReview, type Attachment, type Project, type StudioDb, type Substance } from '@/lib/db/db'
 
 export const BACKUP_FORMAT = 'chemilva-studio-backup'
-export const BACKUP_VERSION = 11
+export const BACKUP_VERSION = 12
 export const MAX_BACKUP_BYTES = 200 * 1024 * 1024
 
 export type BackupErrorCode =
@@ -300,6 +301,45 @@ const customerListSchema = z.strictObject({
   importedAt: stamp,
 })
 
+const unit = z.enum(units)
+const locationSchema = z.strictObject({ id, projectId: id, site: z.string(), name: z.string(), createdAt: z.iso.datetime() })
+const containerSchema = z.strictObject({
+  id,
+  projectId: id,
+  code: z.string(),
+  itemId: id,
+  revisionId: id,
+  lot: z.string(),
+  unit,
+  expiresOn: z.string(),
+  createdAt: z.iso.datetime(),
+})
+const stockMoveSchema = z.strictObject({
+  id,
+  projectId: id,
+  containerId: id,
+  requestId: z.string(),
+  kind: z.enum(['in', 'out', 'move', 'adjust']),
+  quantity: z.string().regex(/^-?\d+(\.\d{1,6})?$/),
+  from: id.nullable(),
+  to: id.nullable(),
+  note: z.string(),
+  at: z.iso.datetime(),
+})
+const workSchema = z.strictObject({
+  id,
+  projectId: id,
+  title: z.string(),
+  itemId: id,
+  revisionId: id,
+  unit,
+  ...(Object.fromEntries(workFields.map((f) => [f, z.string()])) as Record<WorkField, z.ZodString>),
+  method: z.strictObject({ name: z.string(), version: z.string(), result: z.string() }),
+  history: z.array(z.strictObject({ at: z.iso.datetime(), measures: z.string(), reviewer: z.string() })),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+})
+
 const tradeReviewSchema = z.strictObject({
   id,
   projectId: id,
@@ -440,12 +480,27 @@ const backupV10 = z.strictObject({
 })
 const backupV11 = z.strictObject({
   ...envelope,
-  formatVersion: z.literal(BACKUP_VERSION),
+  formatVersion: z.literal(11),
   records: z.strictObject({ ...recordsV10, tradeReviews: z.array(tradeReviewSchema) }),
   manifest: z.strictObject({ ...manifestV10, tradeReviews: size }),
 })
 
-export type Backup = z.infer<typeof backupV11>
+const recordsV11 = { ...recordsV10, tradeReviews: z.array(tradeReviewSchema) }
+const manifestV11 = { ...manifestV10, tradeReviews: size }
+const backupV12 = z.strictObject({
+  ...envelope,
+  formatVersion: z.literal(BACKUP_VERSION),
+  records: z.strictObject({
+    ...recordsV11,
+    locations: z.array(locationSchema),
+    containers: z.array(containerSchema),
+    stockMoves: z.array(stockMoveSchema),
+    works: z.array(workSchema),
+  }),
+  manifest: z.strictObject({ ...manifestV11, locations: size, containers: size, stockMoves: size, works: size }),
+})
+
+export type Backup = z.infer<typeof backupV12>
 
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`
@@ -507,6 +562,10 @@ export async function exportBackup(db: StudioDb, appVersion: string): Promise<Ba
     db.assessments,
     db.customerLists,
     db.tradeReviews,
+    db.locations,
+    db.containers,
+    db.stockMoves,
+    db.works,
   ]
   const [projects, settings, attachments, substances, suppliers, items, revisions, ...comparisons] = await db.transaction(
     'r',
@@ -537,9 +596,13 @@ export async function exportBackup(db: StudioDb, appVersion: string): Promise<Ba
         db.assessments.toArray(),
         db.customerLists.toArray(),
         db.tradeReviews.toArray(),
+        db.locations.toArray(),
+        db.containers.toArray(),
+        db.stockMoves.toArray(),
+        db.works.toArray(),
       ]),
   )
-  const [scenarios, ghsDatasets, reviews, inputs, sds, sdsRevisions, fieldDefs, received, customMasters, customRecords, itemLinks, labels, labelTemplates, regDatasets, assessments, customerLists, tradeReviews] = comparisons as [
+  const [scenarios, ghsDatasets, reviews, inputs, sds, sdsRevisions, fieldDefs, received, customMasters, customRecords, itemLinks, labels, labelTemplates, regDatasets, assessments, customerLists, tradeReviews, locations, containers, stockMoves, works] = comparisons as [
     Scenario[],
     GhsDataset[],
     SubstanceReview[],
@@ -557,6 +620,10 @@ export async function exportBackup(db: StudioDb, appVersion: string): Promise<Ba
     Assessment[],
     CustomerList[],
     TradeReview[],
+    Location[],
+    Container[],
+    StockMove[],
+    Work[],
   ]
   const body: Omit<Backup, 'integrity'> = {
     format: BACKUP_FORMAT,
@@ -587,6 +654,10 @@ export async function exportBackup(db: StudioDb, appVersion: string): Promise<Ba
       assessments,
       customerLists,
       tradeReviews,
+      locations,
+      containers,
+      stockMoves,
+      works,
       attachments: attachments.map(({ data, ...meta }) => ({ ...meta, dataBase64: toBase64(data) })),
     },
     manifest: {
@@ -613,18 +684,22 @@ export async function exportBackup(db: StudioDb, appVersion: string): Promise<Ba
       assessments: assessments.length,
       customerLists: customerLists.length,
       tradeReviews: tradeReviews.length,
+      locations: locations.length,
+      containers: containers.length,
+      stockMoves: stockMoves.length,
+      works: works.length,
       attachments: attachments.map(({ id, name, size, sha256 }) => ({ id, name, size, sha256 })),
     },
   }
   return { ...body, integrity: { algorithm: 'SHA-256', digest: await digestOf(body) } }
 }
 
-type Parsed = z.infer<typeof backupV1> | z.infer<typeof backupV2> | z.infer<typeof backupV3> | z.infer<typeof backupV4> | z.infer<typeof backupV5> | z.infer<typeof backupV6> | z.infer<typeof backupV7> | z.infer<typeof backupV8> | z.infer<typeof backupV9> | z.infer<typeof backupV10> | Backup
+type Parsed = z.infer<typeof backupV1> | z.infer<typeof backupV2> | z.infer<typeof backupV3> | z.infer<typeof backupV4> | z.infer<typeof backupV5> | z.infer<typeof backupV6> | z.infer<typeof backupV7> | z.infer<typeof backupV8> | z.infer<typeof backupV9> | z.infer<typeof backupV10> | z.infer<typeof backupV11> | Backup
 
 /** Tables an older format did not have are empty. */
 function upgrade(parsed: Parsed): Backup {
   if (parsed.formatVersion === BACKUP_VERSION) return parsed as Backup
-  const added = ['substances', 'suppliers', 'items', 'revisions', 'scenarios', 'ghsDatasets', 'reviews', 'inputs', 'sds', 'sdsRevisions', 'fieldDefs', 'received', 'customMasters', 'customRecords', 'itemLinks', 'labels', 'labelTemplates', 'regDatasets', 'assessments', 'customerLists', 'tradeReviews']
+  const added = ['substances', 'suppliers', 'items', 'revisions', 'scenarios', 'ghsDatasets', 'reviews', 'inputs', 'sds', 'sdsRevisions', 'fieldDefs', 'received', 'customMasters', 'customRecords', 'itemLinks', 'labels', 'labelTemplates', 'regDatasets', 'assessments', 'customerLists', 'tradeReviews', 'locations', 'containers', 'stockMoves', 'works']
   const records: Record<string, unknown> = { ...parsed.records }
   const manifest: Record<string, unknown> = { ...parsed.manifest }
   for (const table of added) {
@@ -711,6 +786,23 @@ function mastersLinked({ projects, items, customMasters, customRecords, itemLink
 }
 
 /** Checks a backup file completely. Nothing is written. */
+/** Stock and work records must count what the manifest says and point at rows of the file. */
+function stockLinked({ records, manifest }: Backup): boolean {
+  const { projects, items, revisions, locations, containers, stockMoves, works } = records
+  const ids = (rows: { id: string }[]) => new Set(rows.map((r) => r.id))
+  const [inProject, item, revision, location, container] = [projects, items, revisions, locations, containers].map(ids)
+  const at = (id: string | null) => id === null || location!.has(id)
+  return (
+    manifest.locations === locations.length &&
+    manifest.containers === containers.length &&
+    manifest.stockMoves === stockMoves.length &&
+    manifest.works === works.length &&
+    [...locations, ...containers, ...stockMoves, ...works].every((r) => inProject!.has(r.projectId)) &&
+    [...containers, ...works].every((r) => item!.has(r.itemId) && revision!.has(r.revisionId)) &&
+    stockMoves.every((m) => container!.has(m.containerId) && at(m.from) && at(m.to))
+  )
+}
+
 export async function parseBackup(text: string): Promise<Backup> {
   if (text.length > MAX_BACKUP_BYTES) throw new BackupError('tooLarge')
   let raw: unknown
@@ -723,7 +815,7 @@ export async function parseBackup(text: string): Promise<Backup> {
   if (!head.success) throw new BackupError('notBackup')
   if (head.data.formatVersion > BACKUP_VERSION) throw new BackupError('futureVersion')
 
-  const schemas = { 1: backupV1, 2: backupV2, 3: backupV3, 4: backupV4, 5: backupV5, 6: backupV6, 7: backupV7, 8: backupV8, 9: backupV9, 10: backupV10, 11: backupV11 } as const
+  const schemas = { 1: backupV1, 2: backupV2, 3: backupV3, 4: backupV4, 5: backupV5, 6: backupV6, 7: backupV7, 8: backupV8, 9: backupV9, 10: backupV10, 11: backupV11, 12: backupV12 } as const
   const parsed = schemas[head.data.formatVersion as keyof typeof schemas]?.safeParse(raw)
   if (!parsed?.success) throw new BackupError('invalid')
   const { integrity, ...body } = parsed.data
@@ -775,7 +867,8 @@ export async function parseBackup(text: string): Promise<Backup> {
     backup.manifest.customRecords !== backup.records.customRecords.length ||
     backup.manifest.itemLinks !== backup.records.itemLinks.length ||
     !formulationsLinked(backup.records) ||
-    !mastersLinked(backup.records)
+    !mastersLinked(backup.records) ||
+    !stockLinked(backup)
   ) {
     throw new BackupError('invalid')
   }
@@ -956,6 +1049,32 @@ export async function restoreBackup(db: StudioDb, backup: Backup): Promise<numbe
   const regDatasets = owned(backup.records.regDatasets, 'rds')
   const customerLists = owned(backup.records.customerLists, 'cst')
   const tradeReviews = owned(backup.records.tradeReviews, 'trv')
+  const locationIds = remap(backup.records.locations, 'loc')
+  const containerIds = remap(backup.records.containers, 'cnt')
+  const move = (id: string | null) => (id === null ? null : locationIds.get(id)!)
+  const locations = backup.records.locations.map((l) => ({ ...l, id: locationIds.get(l.id)!, projectId: ids.get(l.projectId)! }))
+  const containers = backup.records.containers.map((c) => ({
+    ...c,
+    id: containerIds.get(c.id)!,
+    projectId: ids.get(c.projectId)!,
+    itemId: itemIds.get(c.itemId)!,
+    revisionId: revisionIds.get(c.revisionId)!,
+  }))
+  const stockMoves = backup.records.stockMoves.map((m) => ({
+    ...m,
+    id: newId('mov'),
+    projectId: ids.get(m.projectId)!,
+    containerId: containerIds.get(m.containerId)!,
+    from: move(m.from),
+    to: move(m.to),
+  }))
+  const works = backup.records.works.map((w) => ({
+    ...w,
+    id: newId('wrk'),
+    projectId: ids.get(w.projectId)!,
+    itemId: itemIds.get(w.itemId)!,
+    revisionId: revisionIds.get(w.revisionId)!,
+  }))
   // What an assessment found is history; only its links follow the new IDs.
   const assessments = owned(backup.records.assessments, 'asm').map((a) => ({
     ...a,
@@ -992,6 +1111,10 @@ export async function restoreBackup(db: StudioDb, backup: Backup): Promise<numbe
       db.assessments,
       db.customerLists,
       db.tradeReviews,
+      db.locations,
+      db.containers,
+      db.stockMoves,
+      db.works,
     ]
     await db.transaction('rw', tables, async () => {
       await db.projects.bulkAdd(projects)
@@ -1017,6 +1140,10 @@ export async function restoreBackup(db: StudioDb, backup: Backup): Promise<numbe
       await db.assessments.bulkAdd(assessments)
       await db.customerLists.bulkAdd(customerLists)
       await db.tradeReviews.bulkAdd(tradeReviews)
+      await db.locations.bulkAdd(locations)
+      await db.containers.bulkAdd(containers)
+      await db.stockMoves.bulkAdd(stockMoves)
+      await db.works.bulkAdd(works)
     })
   } catch (error) {
     throw new BackupError(isQuotaError(error) ? 'quota' : 'unknown')
