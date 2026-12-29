@@ -5,13 +5,14 @@ import init, {
   GhsCatalog,
   mixture_evaluate_json,
   regulatory_lookup_json,
+  sds_compare_json,
   sds_from_mhlw_json,
   sds_roundtrip_json,
   sds_to_mhlw_json,
   sds_validate_detailed_json,
 } from '@kent-tokyo/chemilva'
 import wasmUrl from '@kent-tokyo/chemilva/chemilva_wasm_bg.wasm?url'
-import { classificationSchema, fromMhlwSchema, ghsLookupSchema, lookupSchema, mixtureReportSchema, sdsReportSchema, toMhlwSchema, type EngineRequest, type EngineResponse } from './schema'
+import { classificationSchema, fromMhlwSchema, ghsLookupSchema, lookupSchema, mixtureReportSchema, sdsDiffSchema, sdsReportSchema, toMhlwSchema, type EngineRequest, type EngineResponse } from './schema'
 import { availableLaws, labelsFor, screenItems } from './screen'
 
 let ready: Promise<unknown> | undefined
@@ -31,6 +32,11 @@ function endpointLabels(endpoints: string[], lang: string): Record<string, strin
 
 function run(request: EngineRequest): { data: unknown; codes: string[] } {
   switch (request.type) {
+    case 'sdsCompare':
+      return {
+        data: answer(() => sdsDiffSchema.parse(JSON.parse(sds_compare_json(request.before, request.after))).changes),
+        codes: [],
+      }
     case 'sdsValidate':
       return { data: answer(() => sdsReportSchema.parse(JSON.parse(sds_validate_detailed_json(request.json)))), codes: [] }
     case 'sdsRoundtrip':

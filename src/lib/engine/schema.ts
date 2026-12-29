@@ -173,7 +173,15 @@ export const fromMhlwSchema = z.object({
   text_only: z.array(pathValue),
 })
 
+export const sdsDiffSchema = z.object({
+  changes: z.array(
+    z.object({ area: z.string(), code: z.string(), path: z.string(), old: z.string().nullable(), new: z.string().nullable() }),
+  ),
+})
+export type SdsChange = z.infer<typeof sdsDiffSchema>['changes'][number]
+
 export type EngineCall =
+  | { type: 'sdsCompare'; before: string; after: string }
   | { type: 'sdsValidate' | 'sdsRoundtrip' | 'sdsToMhlw' | 'sdsFromMhlw'; json: string }
   | { type: 'lookup'; query: Query; jurisdiction: string; asOf: string }
   | { type: 'laws' }

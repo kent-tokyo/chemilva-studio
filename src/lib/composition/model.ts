@@ -48,7 +48,8 @@ export function newLine(basis: Basis): Line {
   }
 }
 
-const DECIMAL = /^\d+(\.\d{1,9})?$/
+export const DECIMAL_AMOUNT = /^\d+(\.\d{1,9})?$/
+const DECIMAL = DECIMAL_AMOUNT
 
 /** Exact comparison of two checked decimals, without floating point. */
 function scaled(value: string): bigint {

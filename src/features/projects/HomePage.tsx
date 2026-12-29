@@ -1,3 +1,4 @@
+import { Due } from '@/features/received/Due'
 import { FolderPlus, MoreHorizontal } from 'lucide-react'
 import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -123,6 +124,7 @@ export function HomePage() {
         rowActions={rowActions}
         initialSort={[{ id: 'updatedAt', desc: true }]}
       />
+      <Due />
     </section>
   )
 }

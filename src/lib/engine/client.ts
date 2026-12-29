@@ -6,6 +6,7 @@ import type {
   GhsLookup,
   MixtureReport,
   SdsReport,
+  SdsChange,
   EngineResponse,
   LabelMap,
   Lookup,
@@ -120,4 +121,9 @@ export async function sdsFromMhlw(json: string) {
   return (await call({ type: 'sdsFromMhlw', json })).data as Answer<{ document: unknown; assumed: unknown[]; text_only: PathValue[] }>
 }
 
+export async function sdsCompare(before: string, after: string) {
+  return (await call({ type: 'sdsCompare', before, after })).data as Answer<SdsChange[]>
+}
+
+export type { SdsChange }
 export type PathValue = { path: string; value: string }
