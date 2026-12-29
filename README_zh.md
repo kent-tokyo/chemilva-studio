@@ -43,3 +43,7 @@ npm run test:e2e
 - **物质**：按 CAS 号（如 `71-43-2`）或清单中的准确名称检索，并登记到项目。
 - **法规检索**：指定基准日期查询，打开某一行可查看来源和数据版本。
 - **批量核对**：选择文件或粘贴表格，指定 CAS 列后运行，并下载 CSV 或 Excel（上限 5 MB、10,000 行）。
+
+## 许可证
+
+MIT OR Apache-2.0（任选其一），见 [LICENSE-MIT](LICENSE-MIT)、[LICENSE-APACHE](LICENSE-APACHE) 和 [NOTICE](NOTICE)。内置引擎包含的公开数据有各自的使用条款，见 Chemilva 的[第三方声明](https://github.com/kent-tokyo/chemilva/blob/master/THIRD_PARTY_NOTICES.md)。

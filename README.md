@@ -44,3 +44,7 @@ Clearing the browser's site data deletes your projects. Keep a backup.
 ## Layout
 
 `src/features` screens, `src/lib/engine` WASM in a Web Worker, `src/lib/db` IndexedDB (Dexie), `src/lib/io` backup format, `src/i18n` dictionaries, `src/components/ui` shadcn/ui.
+
+## License
+
+MIT OR Apache-2.0, at your option: see [LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE) and [NOTICE](NOTICE). The bundled engine includes public data with its own terms: see Chemilva's [third-party notices](https://github.com/kent-tokyo/chemilva/blob/master/THIRD_PARTY_NOTICES.md).

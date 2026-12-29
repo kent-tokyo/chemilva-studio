@@ -43,3 +43,7 @@ npm run test:e2e
 - **物質**：CAS番号（例：`71-43-2`）か収録名で検索し、プロジェクトに登録します。
 - **規制検索**：基準日を指定して照会し、行を開くと出典とデータ版を確認できます。
 - **一括照合**：ファイルを選ぶか表を貼り付け、CAS列を指定して実行し、CSVかExcelで保存します（5 MB、10,000行まで）。
+
+## ライセンス
+
+MIT OR Apache-2.0（どちらかを選択）。[LICENSE-MIT](LICENSE-MIT)、[LICENSE-APACHE](LICENSE-APACHE)、[NOTICE](NOTICE) を参照してください。同梱エンジンに含まれる公開データには別の利用条件があります（Chemilvaの[第三者表示](https://github.com/kent-tokyo/chemilva/blob/master/THIRD_PARTY_NOTICES.md)）。
