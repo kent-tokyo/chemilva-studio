@@ -1,11 +1,12 @@
 import { z } from 'zod'
 import { bases, lineSchema } from '@/lib/composition/model'
+import { rowSchema } from '@/lib/received/model'
 import { documentSchema } from '@/lib/sds/model'
-import { newId, type EvaluationInput, type GhsDataset, type Scenario, type SdsRecord, type SdsRevision, type FieldDef, type SubstanceReview, type Attachment, type Project, type StudioDb, type Substance } from '@/lib/db/db'
+import { newId, type EvaluationInput, type GhsDataset, type Scenario, type SdsRecord, type SdsRevision, type FieldDef, type ReceivedDoc, type SubstanceReview, type Attachment, type Project, type StudioDb, type Substance } from '@/lib/db/db'
 
 export const BACKUP_FORMAT = 'chemilva-studio-backup'
-export const BACKUP_VERSION = 6
-export const MAX_BACKUP_BYTES = 50 * 1024 * 1024
+export const BACKUP_VERSION = 7
+export const MAX_BACKUP_BYTES = 200 * 1024 * 1024
 
 export type BackupErrorCode =
   | 'tooLarge'
@@ -171,6 +172,33 @@ const sdsRevisionSchema = z.strictObject({
   issuedAt: stamp.nullable(),
 })
 
+const receivedSchema = z.strictObject({
+  id,
+  projectId: id,
+  kind: z.enum(['sds', 'ingredients']),
+  supplierId: id.nullable(),
+  productCode: z.string().max(100),
+  productName: z.string().max(300),
+  issuedOn: z.string().max(10),
+  receivedOn: z.string().max(10),
+  reviewBy: z.string().max(10),
+  attachmentId: id,
+  lines: z.array(
+    z.strictObject({
+      location: z.string().max(300),
+      text: z.string().max(100_000),
+      component: z
+        .strictObject({ name: z.string(), cas: z.string(), min: z.string(), max: z.string() })
+        .optional(),
+    }),
+  ),
+  rows: z.array(rowSchema),
+  confirmedAt: stamp.nullable(),
+  materialId: id.nullable(),
+  adoptedRevisionId: id.nullable(),
+  createdAt: stamp,
+})
+
 const recordsV1 = {
   projects: z.array(projectSchema),
   settings: z.array(settingSchema),
@@ -242,13 +270,22 @@ const backupV5 = z.strictObject({
   records: z.strictObject(recordsV5),
   manifest: z.strictObject(manifestV5),
 })
+const recordsV6 = { ...recordsV5, fieldDefs: z.array(fieldDefSchema) }
+const manifestV6 = { ...manifestV5, fieldDefs: size }
+/** Format 6 was written by 0.5.1, before received documents existed. */
 const backupV6 = z.strictObject({
   ...envelope,
-  formatVersion: z.literal(BACKUP_VERSION),
-  records: z.strictObject({ ...recordsV5, fieldDefs: z.array(fieldDefSchema) }),
-  manifest: z.strictObject({ ...manifestV5, fieldDefs: size }),
+  formatVersion: z.literal(6),
+  records: z.strictObject(recordsV6),
+  manifest: z.strictObject(manifestV6),
 })
-export type Backup = z.infer<typeof backupV6>
+const backupV7 = z.strictObject({
+  ...envelope,
+  formatVersion: z.literal(BACKUP_VERSION),
+  records: z.strictObject({ ...recordsV6, received: z.array(receivedSchema) }),
+  manifest: z.strictObject({ ...manifestV6, received: size }),
+})
+export type Backup = z.infer<typeof backupV7>
 
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`
@@ -300,6 +337,7 @@ export async function exportBackup(db: StudioDb, appVersion: string): Promise<Ba
     db.sds,
     db.sdsRevisions,
     db.fieldDefs,
+    db.received,
   ]
   const [projects, settings, attachments, substances, suppliers, items, revisions, ...comparisons] = await db.transaction(
     'r',
@@ -320,9 +358,10 @@ export async function exportBackup(db: StudioDb, appVersion: string): Promise<Ba
         db.sds.toArray(),
         db.sdsRevisions.toArray(),
         db.fieldDefs.toArray(),
+        db.received.toArray(),
       ]),
   )
-  const [scenarios, ghsDatasets, reviews, inputs, sds, sdsRevisions, fieldDefs] = comparisons as [
+  const [scenarios, ghsDatasets, reviews, inputs, sds, sdsRevisions, fieldDefs, received] = comparisons as [
     Scenario[],
     GhsDataset[],
     SubstanceReview[],
@@ -330,6 +369,7 @@ export async function exportBackup(db: StudioDb, appVersion: string): Promise<Ba
     SdsRecord[],
     SdsRevision[],
     FieldDef[],
+    ReceivedDoc[],
   ]
   const body: Omit<Backup, 'integrity'> = {
     format: BACKUP_FORMAT,
@@ -350,6 +390,7 @@ export async function exportBackup(db: StudioDb, appVersion: string): Promise<Ba
       sds,
       sdsRevisions,
       fieldDefs,
+      received,
       attachments: attachments.map(({ data, ...meta }) => ({ ...meta, dataBase64: toBase64(data) })),
     },
     manifest: {
@@ -366,18 +407,19 @@ export async function exportBackup(db: StudioDb, appVersion: string): Promise<Ba
       sds: sds.length,
       sdsRevisions: sdsRevisions.length,
       fieldDefs: fieldDefs.length,
+      received: received.length,
       attachments: attachments.map(({ id, name, size, sha256 }) => ({ id, name, size, sha256 })),
     },
   }
   return { ...body, integrity: { algorithm: 'SHA-256', digest: await digestOf(body) } }
 }
 
-type Parsed = z.infer<typeof backupV1> | z.infer<typeof backupV2> | z.infer<typeof backupV3> | z.infer<typeof backupV4> | z.infer<typeof backupV5> | Backup
+type Parsed = z.infer<typeof backupV1> | z.infer<typeof backupV2> | z.infer<typeof backupV3> | z.infer<typeof backupV4> | z.infer<typeof backupV5> | z.infer<typeof backupV6> | Backup
 
 /** Tables an older format did not have are empty. */
 function upgrade(parsed: Parsed): Backup {
   if (parsed.formatVersion === BACKUP_VERSION) return parsed as Backup
-  const added = ['substances', 'suppliers', 'items', 'revisions', 'scenarios', 'ghsDatasets', 'reviews', 'inputs', 'sds', 'sdsRevisions', 'fieldDefs']
+  const added = ['substances', 'suppliers', 'items', 'revisions', 'scenarios', 'ghsDatasets', 'reviews', 'inputs', 'sds', 'sdsRevisions', 'fieldDefs', 'received']
   const records: Record<string, unknown> = { ...parsed.records }
   const manifest: Record<string, unknown> = { ...parsed.manifest }
   for (const table of added) {
@@ -452,7 +494,7 @@ export async function parseBackup(text: string): Promise<Backup> {
   if (!head.success) throw new BackupError('notBackup')
   if (head.data.formatVersion > BACKUP_VERSION) throw new BackupError('futureVersion')
 
-  const schemas = { 1: backupV1, 2: backupV2, 3: backupV3, 4: backupV4, 5: backupV5, 6: backupV6 } as const
+  const schemas = { 1: backupV1, 2: backupV2, 3: backupV3, 4: backupV4, 5: backupV5, 6: backupV6, 7: backupV7 } as const
   const parsed = schemas[head.data.formatVersion as keyof typeof schemas]?.safeParse(raw)
   if (!parsed?.success) throw new BackupError('invalid')
   const { integrity, ...body } = parsed.data
@@ -488,6 +530,10 @@ export async function parseBackup(text: string): Promise<Backup> {
     backup.manifest.sds !== backup.records.sds.length ||
     backup.manifest.sdsRevisions !== backup.records.sdsRevisions.length ||
     backup.manifest.fieldDefs !== backup.records.fieldDefs.length ||
+    backup.manifest.received !== backup.records.received.length ||
+    new Set(backup.records.received.map((r) => r.id)).size !== backup.records.received.length ||
+    // A received document without its original is worth nothing.
+    backup.records.received.some((r) => !attachments.some((a) => a.id === r.attachmentId && a.projectId === r.projectId)) ||
     new Set(backup.records.fieldDefs.map((f) => f.id)).size !== backup.records.fieldDefs.length ||
     backup.records.fieldDefs.some((f) => !projectIds.has(f.projectId)) ||
     !formulationsLinked(backup.records)
@@ -529,9 +575,10 @@ function isQuotaError(error: unknown, depth = 0): boolean {
 export async function restoreBackup(db: StudioDb, backup: Backup): Promise<number> {
   const ids = new Map(backup.records.projects.map((p) => [p.id, newId('prj')]))
   const projects: Project[] = backup.records.projects.map((p) => ({ ...p, id: ids.get(p.id)! }))
+  const attachmentIds = new Map(backup.records.attachments.map((a) => [a.id, newId('att')]))
   const attachments: Attachment[] = backup.records.attachments.map(({ dataBase64, ...meta }) => ({
     ...meta,
-    id: newId('att'),
+    id: attachmentIds.get(meta.id)!,
     projectId: ids.get(meta.projectId)!,
     data: fromBase64(dataBase64),
   }))
@@ -628,6 +675,16 @@ export async function restoreBackup(db: StudioDb, backup: Backup): Promise<numbe
     sdsId: sdsIds.get(r.sdsId)!,
     productRevisionId: revisionIds.get(r.productRevisionId)!,
   }))
+  // A link to something deleted since is dropped rather than left pointing elsewhere.
+  const received = backup.records.received.map((r) => ({
+    ...r,
+    id: newId('rcv'),
+    projectId: ids.get(r.projectId)!,
+    attachmentId: attachmentIds.get(r.attachmentId)!,
+    supplierId: (r.supplierId && supplierIds.get(r.supplierId)) || null,
+    materialId: (r.materialId && itemIds.get(r.materialId)) || null,
+    adoptedRevisionId: (r.adoptedRevisionId && revisionIds.get(r.adoptedRevisionId)) || null,
+  }))
   try {
     const tables = [
       db.projects,
@@ -643,6 +700,7 @@ export async function restoreBackup(db: StudioDb, backup: Backup): Promise<numbe
       db.sds,
       db.sdsRevisions,
       db.fieldDefs,
+      db.received,
     ]
     await db.transaction('rw', tables, async () => {
       await db.projects.bulkAdd(projects)
@@ -658,6 +716,7 @@ export async function restoreBackup(db: StudioDb, backup: Backup): Promise<numbe
       await db.sds.bulkAdd(sds)
       await db.sdsRevisions.bulkAdd(sdsRevisions)
       await db.fieldDefs.bulkAdd(fieldDefs)
+      await db.received.bulkAdd(received)
     })
   } catch (error) {
     throw new BackupError(isQuotaError(error) ? 'quota' : 'unknown')
