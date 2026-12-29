@@ -1,4 +1,4 @@
-import Dexie, { type EntityTable } from 'dexie'
+import Dexie, { type EntityTable, type Table } from 'dexie'
 import type { Basis, Line } from '@/lib/composition/model'
 import type { Row } from '@/lib/received/model'
 import type { TextLine } from '@/lib/received/extract'
@@ -206,7 +206,55 @@ export interface ReceivedDoc {
   createdAt: string
 }
 
+export type FieldType = 'text' | 'number' | 'date'
+
+/** A field the user defined. Records refer to it by ID, so a new name keeps the data. */
+export interface MasterField {
+  id: string
+  name: string
+  type: FieldType
+  /** Not shown any more; stored values stay. */
+  hidden: boolean
+}
+
+/** A master the user defined, such as departments or storage places. */
+export interface CustomMaster {
+  id: string
+  projectId: string
+  name: string
+  /** Where one of its records can be chosen. */
+  targets: ItemKind[]
+  fields: MasterField[]
+  archived: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CustomRecord {
+  id: string
+  projectId: string
+  masterId: string
+  code: string
+  name: string
+  /** Field ID to value: text as typed, a plain decimal, or YYYY-MM-DD. */
+  values: Record<string, string>
+  archived: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+/** The record chosen for a material or product, at most one for each master. */
+export interface ItemLink {
+  projectId: string
+  itemId: string
+  masterId: string
+  recordId: string
+}
+
 export type StudioDb = Dexie & {
+  customMasters: EntityTable<CustomMaster, 'id'>
+  customRecords: EntityTable<CustomRecord, 'id'>
+  itemLinks: Table<ItemLink, [string, string]>
   received: EntityTable<ReceivedDoc, 'id'>
   fieldDefs: EntityTable<FieldDef, 'id'>
   sds: EntityTable<SdsRecord, 'id'>
@@ -243,6 +291,11 @@ export function createDb(name: string): StudioDb {
   db.version(5).stores({ sds: 'id, projectId', sdsRevisions: 'id, projectId, sdsId, productRevisionId' })
   db.version(6).stores({ fieldDefs: 'id, projectId' })
   db.version(7).stores({ received: 'id, projectId, attachmentId' })
+  db.version(8).stores({
+    customMasters: 'id, projectId, &[projectId+name]',
+    customRecords: 'id, projectId, masterId, &[masterId+code]',
+    itemLinks: '[itemId+masterId], itemId, projectId',
+  })
   return db
 }
 
@@ -252,6 +305,6 @@ export const databases: Record<Workspace, StudioDb> = {
   demo: createDb('chemilva-studio-demo'),
 }
 
-export function newId(kind: 'prj' | 'att' | 'sub' | 'sup' | 'itm' | 'rev' | 'scn' | 'ghs' | 'rvw' | 'sds' | 'sdv' | 'fld' | 'rcv', workspace: Workspace = 'real'): string {
+export function newId(kind: 'prj' | 'att' | 'sub' | 'sup' | 'itm' | 'rev' | 'scn' | 'ghs' | 'rvw' | 'sds' | 'sdv' | 'fld' | 'rcv' | 'mst' | 'mrc', workspace: Workspace = 'real'): string {
   return `${workspace === 'demo' ? 'demo_' : ''}${kind}_${crypto.randomUUID()}`
 }

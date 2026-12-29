@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { languages } from '@/i18n'
+import { useMasterList } from '@/features/masters/useMasters'
 import { selectProject, setLanguage } from '@/lib/db/repo'
 import { useStudio } from './context'
 
@@ -10,6 +11,8 @@ export function CommandMenu({ open, onOpenChange }: { open: boolean; onOpenChang
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const { workspace, projects, createProject } = useStudio()
+
+  const masters = useMasterList()
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -36,9 +39,19 @@ export function CommandMenu({ open, onOpenChange }: { open: boolean; onOpenChang
           <CommandGroup heading={t('command.pages')}>
             <CommandItem onSelect={run(() => navigate('/'))}>{t('nav.home')}</CommandItem>
             <CommandItem onSelect={run(() => navigate('/substances'))}>{t('nav.substances')}</CommandItem>
-            {(['suppliers', 'materials', 'products', 'sds', 'ghs'] as const).map((page) => (
+            {(['suppliers', 'materials', 'products', 'masters', 'sds', 'ghs'] as const).map((page) => (
               <CommandItem key={page} onSelect={run(() => navigate(`/${page}`))}>
                 {t(`nav.${page}`)}
+              </CommandItem>
+            ))}
+            {masters.map((master) => (
+              <CommandItem
+                key={master.id}
+                value={`${master.name} ${master.id}`}
+                keywords={[master.name]}
+                onSelect={run(() => navigate(`/masters/${master.id}`))}
+              >
+                {t('nav.masters')}: {master.name}
               </CommandItem>
             ))}
             <CommandItem onSelect={run(() => navigate('/regulations'))}>{t('nav.regulations')}</CommandItem>

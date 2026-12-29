@@ -1,6 +1,6 @@
 import { compact, type CustomValues, type Names } from '@/lib/names'
 import { lineError, type Basis, type Line, type RevisionRef } from '@/lib/composition/model'
-import { databases, newId, type Item, type ItemKind, type Revision, type Supplier, type Workspace } from './db'
+import { databases, newId, type Item, type ItemKind, type Revision, type StudioDb, type Supplier, type Workspace } from './db'
 import { tracked } from './saveState'
 
 export class DuplicateCode extends Error {}
@@ -15,11 +15,14 @@ export class InvalidLines extends Error {}
 
 const now = () => new Date().toISOString()
 
-async function unique<T>(write: () => Promise<T>): Promise<T> {
+/** Reports a value that must be unique, such as a code, as DuplicateCode. */
+export async function unique<T>(write: () => Promise<T>): Promise<T> {
   try {
     return await tracked(write)
   } catch (error) {
-    if ((error as Error).name === 'ConstraintError') throw new DuplicateCode()
+    // Dexie wraps the same failure in a ModifyError when an existing row is updated.
+    const { name, failures = [] } = error as { name?: string; failures?: { name?: string }[] }
+    if (name === 'ConstraintError' || failures.some((f) => f.name === 'ConstraintError')) throw new DuplicateCode()
     throw error
   }
 }
@@ -50,8 +53,18 @@ export async function saveSupplier(
   })
 }
 
-export async function setArchived(workspace: Workspace, table: 'suppliers' | 'items', id: string, archived: boolean) {
+export async function setArchived(workspace: Workspace, table: 'suppliers' | 'items' | 'customMasters' | 'customRecords', id: string, archived: boolean) {
   await tracked(() => databases[workspace][table].update(id, { archived, updatedAt: now() }))
+}
+
+/** Chosen record for each custom master; null clears it. Masters that are not listed keep theirs. */
+export type Links = Record<string, string | null>
+
+async function putLinks(db: StudioDb, item: { id: string; projectId: string }, links: Links) {
+  for (const [masterId, recordId] of Object.entries(links)) {
+    if (recordId) await db.itemLinks.put({ projectId: item.projectId, itemId: item.id, masterId, recordId })
+    else await db.itemLinks.delete([item.id, masterId])
+  }
 }
 
 function draftOf(workspace: Workspace, item: Item, number: number, from?: { basis: Basis; lines: Line[] }): Revision {
@@ -82,6 +95,7 @@ export async function createItem(
     custom?: CustomValues
   },
   from?: { basis: Basis; lines: Line[] },
+  links: Links = {},
 ): Promise<Item> {
   const db = databases[workspace]
   const at = now()
@@ -97,8 +111,9 @@ export async function createItem(
     updatedAt: at,
   }
   await unique(() =>
-    db.transaction('rw', db.items, db.revisions, async () => {
+    db.transaction('rw', db.items, db.revisions, db.itemLinks, async () => {
       await db.items.add(item)
+      await putLinks(db, item, links)
       await db.revisions.add(draftOf(workspace, item, 1, from))
     }),
   )
@@ -108,16 +123,22 @@ export async function createItem(
 export async function updateItem(
   workspace: Workspace,
   id: string,
-  values: { code: string; name: string; supplierId: string | null; names?: Names; custom?: CustomValues },
+  values: { code: string; name: string; supplierId: string | null; names?: Names; custom?: CustomValues; links?: Links },
 ) {
+  const db = databases[workspace]
   await unique(() =>
-    databases[workspace].items.update(id, {
-      code: values.code.trim(),
-      name: values.name.trim(),
-      supplierId: values.supplierId,
-      names: compact(values.names),
-      custom: compact(values.custom),
-      updatedAt: now(),
+    db.transaction('rw', db.items, db.itemLinks, async () => {
+      const item = await db.items.get(id)
+      if (!item) throw new Error('item not found')
+      await db.items.update(id, {
+        code: values.code.trim(),
+        name: values.name.trim(),
+        supplierId: values.supplierId,
+        names: compact(values.names),
+        custom: compact(values.custom),
+        updatedAt: now(),
+      })
+      await putLinks(db, item, values.links ?? {})
     }),
   )
 }
@@ -193,18 +214,18 @@ export function duplicateItem(
   source: Revision | undefined,
   code: string,
   name: string,
-  texts: { names?: Names; custom?: CustomValues } = item,
+  extra: { names?: Names; custom?: CustomValues; links?: Links } = item,
 ) {
   const { projectId, kind, supplierId } = item
-  const { names, custom } = texts
-  return createItem(workspace, { projectId, kind, supplierId, code, name, names, custom }, source)
+  const { names, custom, links } = extra
+  return createItem(workspace, { projectId, kind, supplierId, code, name, names, custom }, source, links)
 }
 
 /** A revision that another one uses cannot be deleted. */
 export async function deleteRevision(workspace: Workspace, id: string) {
   const db = databases[workspace]
   await tracked(() =>
-    db.transaction('rw', db.revisions, db.items, db.sds, db.sdsRevisions, async () => {
+    db.transaction('rw', db.revisions, db.items, db.itemLinks, db.sds, db.sdsRevisions, async () => {
       const revision = await db.revisions.get(id)
       if (!revision) return
       // An SDS keeps pointing at the formulation it was written from.
@@ -224,6 +245,7 @@ export async function deleteRevision(workspace: Workspace, id: string) {
       // An item with no revision left has nothing to show.
       if ((await db.revisions.where('itemId').equals(revision.itemId).count()) === 0) {
         await db.items.delete(revision.itemId)
+        await db.itemLinks.where('itemId').equals(revision.itemId).delete()
       }
     }),
   )

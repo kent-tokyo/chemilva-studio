@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { languages } from '@/i18n'
 import type { FieldDef } from '@/lib/db/db'
-import { DuplicateCode } from '@/lib/db/formulations'
+import { DuplicateCode, type Links } from '@/lib/db/formulations'
 import { labelOf, nameOf, type CustomValues, type Names } from '@/lib/names'
 
 const schema = z.object({
@@ -20,6 +20,7 @@ const schema = z.object({
   supplierId: z.string(),
   names: z.record(z.string(), z.string().max(300)),
   custom: z.record(z.string(), z.string().max(2000)),
+  links: z.record(z.string(), z.string()),
 })
 
 export interface RecordValues {
@@ -28,6 +29,15 @@ export interface RecordValues {
   supplierId: string | null
   names?: Names
   custom?: CustomValues
+  /** Record chosen in each custom master. */
+  links?: Links
+}
+
+/** A custom master offered in the form, with the records that can be chosen. */
+export interface MasterChoice {
+  id: string
+  name: string
+  records: { id: string; label: string }[]
 }
 
 export interface RecordForm {
@@ -42,6 +52,7 @@ export function RecordDialog({
   suppliers,
   fields = [],
   withoutCode = false,
+  masters = [],
   onClose,
 }: {
   form: RecordForm | null
@@ -49,16 +60,18 @@ export function RecordDialog({
   fields?: FieldDef[]
   /** For records identified by something else, such as a CAS number. */
   withoutCode?: boolean
+  masters?: MasterChoice[]
   onClose: () => void
 }) {
   const { t } = useTranslation()
   const [failure, setFailure] = useState<'duplicate' | 'failed' | null>(null)
   const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
-    defaultValues: { code: '', name: '', supplierId: 'none', names: {}, custom: {} },
+    defaultValues: { code: '', name: '', supplierId: 'none', names: {}, custom: {}, links: {} },
   })
   const errors = form.formState.errors
   const supplierId = useWatch({ control: form.control, name: 'supplierId' })
+  const links = useWatch({ control: form.control, name: 'links' })
 
   useEffect(() => {
     if (!state) return
@@ -71,6 +84,7 @@ export function RecordDialog({
       // Every input needs a value of its own, or a reset would keep the last record's text.
       names: Object.fromEntries(languages.map((l) => [l.code, initial.names?.[l.code] ?? ''])),
       custom: Object.fromEntries(fields.map((f) => [f.id, initial.custom?.[f.id] ?? ''])),
+      links: Object.fromEntries(Object.entries(initial.links ?? {}).map(([master, record]) => [master, record ?? 'none'])),
     })
     // `fields` is read when the dialog opens; a later change does not discard what was typed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -85,7 +99,14 @@ export function RecordDialog({
     if (!state) return
     setFailure(null)
     try {
-      await state.save({ ...values, supplierId: values.supplierId === 'none' ? null : values.supplierId })
+      await state.save({
+        ...values,
+        supplierId: values.supplierId === 'none' ? null : values.supplierId,
+        // Only what the form showed: choices of archived masters stay as they are.
+        links: Object.fromEntries(
+          masters.map(({ id }) => [id, (values.links[id] ?? 'none') === 'none' ? null : values.links[id]!]),
+        ),
+      })
       close()
     } catch (error) {
       setFailure(error instanceof DuplicateCode ? 'duplicate' : 'failed')
@@ -145,6 +166,27 @@ export function RecordDialog({
               </Select>
             </Field>
           )}
+          {masters.map((master) => (
+            <Field key={master.id}>
+              <FieldLabel htmlFor={`record-${master.id}`}>{master.name}</FieldLabel>
+              <Select
+                value={links[master.id] ?? 'none'}
+                onValueChange={(value) => form.setValue('links', { ...form.getValues('links'), [master.id]: value })}
+              >
+                <SelectTrigger id={`record-${master.id}`} className="min-w-0">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">{t('master.none')}</SelectItem>
+                  {master.records.map((record) => (
+                    <SelectItem key={record.id} value={record.id}>
+                      {record.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+          ))}
           {failure && (
             <Alert variant="destructive">
               <AlertDescription>{t(`formulation.${failure}`)}</AlertDescription>

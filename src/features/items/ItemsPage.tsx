@@ -13,6 +13,8 @@ import { RowMenu } from '@/components/shared/RowMenu'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Field, FieldLabel } from '@/components/ui/field'
+import { linksOf, masterChoices } from '@/features/masters/choices'
+import { useMasters } from '@/features/masters/useMasters'
 import type { Item, ItemKind } from '@/lib/db/db'
 import { createItem, duplicateItem, setArchived } from '@/lib/db/formulations'
 import { useFormulations } from './useFormulations'
@@ -25,12 +27,14 @@ export function ItemsPage({ kind }: { kind: ItemKind }) {
   const navigate = useNavigate()
   const { workspace, active } = useStudio()
   const data = useFormulations()
+  const masters = useMasters()
   const fields = useFields(kind)
   const [form, setForm] = useState<RecordForm | null>(null)
   const [archived, setShowArchived] = useState(false)
   const rows = useMemo(
-    () => [...(data?.items.values() ?? [])].filter((i) => i.kind === kind && (archived || !i.archived)),
-    [data, kind, archived],
+    // Copying an item before the masters are known would lose what was chosen in them.
+    () => (masters ? [...(data?.items.values() ?? [])] : []).filter((i) => i.kind === kind && (archived || !i.archived)),
+    [data, masters, kind, archived],
   )
   const suppliers = useMemo(() => [...(data?.suppliers.values() ?? [])].filter((s) => !s.archived), [data])
   const openItem = useCallback((item: Item) => void navigate(`/${item.kind}s/${item.id}`), [navigate])
@@ -41,7 +45,8 @@ export function ItemsPage({ kind }: { kind: ItemKind }) {
     setForm({
       title: newTitle,
       initial: { code: '', name: '', supplierId: null },
-      save: async (values) => openItem(await createItem(workspace, { ...values, projectId: active.id, kind })),
+      save: async ({ links, ...values }) =>
+        openItem(await createItem(workspace, { ...values, projectId: active.id, kind }, undefined, links)),
     })
   }
 
@@ -73,6 +78,12 @@ export function ItemsPage({ kind }: { kind: ItemKind }) {
         className: 'max-lg:hidden',
         hidden: kind === 'product',
       },
+      ...(masters?.of(kind) ?? []).map<Column<Item>>((master) => ({
+        id: master.id,
+        label: master.name,
+        value: (i) => masters?.chosen(i.id, master.id)?.name ?? '',
+        className: 'whitespace-normal max-lg:hidden',
+      })),
       { id: 'version', label: t('formulation.version'), value: version, className: 'max-sm:hidden' },
       {
         id: 'status',
@@ -82,7 +93,7 @@ export function ItemsPage({ kind }: { kind: ItemKind }) {
       },
       ...fieldColumns<Item>(fields),
     ]
-  }, [t, data, kind, openItem, fields])
+  }, [t, data, masters, kind, openItem, fields])
 
   const rowActions = useCallback(
     (item: Item) => (
@@ -95,7 +106,7 @@ export function ItemsPage({ kind }: { kind: ItemKind }) {
             () =>
               setForm({
                 title: t('formulation.duplicateTitle', { name: item.code }),
-                initial: { code: '', name: item.name, supplierId: item.supplierId, names: item.names, custom: item.custom },
+                initial: { code: '', name: item.name, supplierId: item.supplierId, names: item.names, custom: item.custom, links: linksOf(masters, kind, item.id) },
                 save: async (values) =>
                   openItem(await duplicateItem(workspace, item, data?.of(item.id).at(-1), values.code, values.name, values)),
               }),
@@ -107,7 +118,7 @@ export function ItemsPage({ kind }: { kind: ItemKind }) {
         ]}
       />
     ),
-    [t, openItem, workspace, data],
+    [t, openItem, workspace, data, masters, kind],
   )
 
   return (
@@ -142,7 +153,13 @@ export function ItemsPage({ kind }: { kind: ItemKind }) {
           />
         </>
       )}
-      <RecordDialog form={form} fields={fields} suppliers={kind === 'material' ? suppliers : undefined} onClose={() => setForm(null)} />
+      <RecordDialog
+        form={form}
+        fields={fields}
+        suppliers={kind === 'material' ? suppliers : undefined}
+        masters={masterChoices(masters, kind, form?.initial.links, t)}
+        onClose={() => setForm(null)}
+      />
     </div>
   )
 }
