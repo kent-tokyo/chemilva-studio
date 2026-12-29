@@ -29,6 +29,7 @@ import { databases, type SdsRecord, type SdsRevision } from '@/lib/db/db'
 import { deleteSdsDraft, duplicateSds, issueSds, reviseSds, saveSdsDraft } from '@/lib/db/sds'
 import { sdsRoundtrip, sdsToMhlw, sdsValidate, type PathValue } from '@/lib/engine/client'
 import type { SdsReport } from '@/lib/engine/schema'
+import { leaksOf, type Withheld } from '@/lib/sds/masking'
 import { statusOf, targetOf, type SdsDocument } from '@/lib/sds/model'
 import { downloadJson, today } from './download'
 import { Editor, type Target } from './Editor'
@@ -69,7 +70,12 @@ export function SdsEditPage() {
 /** Holds the edited copy, saves it shortly after each change and keeps the findings current. */
 function useDraft(revision: SdsRevision) {
   const { workspace } = useStudio()
-  const [draft, setDraft] = useState({ document: revision.document, manual: revision.manual, logo: revision.logo })
+  const [draft, setDraft] = useState({
+    document: revision.document,
+    manual: revision.manual,
+    logo: revision.logo,
+    withheld: revision.withheld ?? [],
+  })
   const [report, setReport] = useState<{ json: string; value: SdsReport | null; message: string } | null>(null)
   const latest = useRef(draft)
   const written = useRef<Promise<unknown>>(Promise.resolve())
@@ -93,12 +99,13 @@ function useDraft(revision: SdsRevision) {
 
   // Written at once, so the header never says saved while a change is only on screen.
   // IndexedDB applies the writes in the order they are started.
-  const change = (document: SdsDocument, keys: string[] = [], logo?: string) => {
+  const change = (document: SdsDocument, keys: string[] = [], logo?: string, withheld?: Withheld[]) => {
     if (revision.status !== 'draft') return
     const next = {
       document,
       manual: [...new Set([...latest.current.manual, ...keys])],
       logo: logo ?? latest.current.logo,
+      withheld: withheld ?? latest.current.withheld,
     }
     latest.current = next
     setDraft(next)
@@ -138,6 +145,7 @@ function Detail({
   const findings = report?.value?.findings ?? []
   const errors = findings.filter((f) => f.level === 'error').length
   const newest = revisions.at(-1)
+  const leaks = leaksOf(d, draft.withheld)
 
   const act = async (action: () => Promise<unknown>) => {
     setProblem('')
@@ -160,6 +168,7 @@ function Detail({
   const issue = () =>
     act(async () => {
       await flush()
+      if (leaks.length > 0) return setProblem(t('sds.leaks', { list: leaks.join(', ') }))
       // Judge exactly what is about to be issued, not the last answer on screen.
       const answer = await sdsValidate(JSON.stringify(d))
       const blocking = answer.ok ? answer.value.findings.filter((f) => f.level === 'error').length : 1
@@ -222,6 +231,7 @@ function Detail({
         target={target}
         document={d}
         logo={draft.logo}
+        withheld={draft.withheld}
         disabled={!editable}
         change={change}
       />
@@ -355,6 +365,11 @@ function Detail({
       </div>
       {revision.reason && <p>{t('sds.reasonShown', { reason: revision.reason })}</p>}
       {!editable && <p className="text-muted-foreground">{t('sds.immutable')}</p>}
+      {editable && leaks.length > 0 && (
+        <Alert variant="destructive">
+          <AlertDescription className="break-all">{t('sds.leaks', { list: leaks.join(', ') })}</AlertDescription>
+        </Alert>
+      )}
       {problem && (
         <Alert variant="destructive">
           <AlertDescription className="break-all">{problem}</AlertDescription>

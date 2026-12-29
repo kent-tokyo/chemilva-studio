@@ -41,7 +41,7 @@ export async function createSds(
 export async function saveSdsDraft(
   workspace: Workspace,
   id: string,
-  patch: Partial<Pick<SdsRevision, 'document' | 'manual' | 'logo' | 'reason' | 'productRevisionId'>>,
+  patch: Partial<Pick<SdsRevision, 'document' | 'manual' | 'logo' | 'reason' | 'productRevisionId' | 'withheld'>>,
 ) {
   const db = databases[workspace]
   await tracked(() =>
@@ -99,7 +99,7 @@ export async function duplicateSds(workspace: Workspace, sdsId: string, title: s
     title,
     document: structuredClone(last.document),
   })
-  await db.sdsRevisions.where('sdsId').equals(id).modify({ manual: last.manual, logo: last.logo })
+  await db.sdsRevisions.where('sdsId').equals(id).modify({ manual: last.manual, logo: last.logo, ...(last.withheld && { withheld: last.withheld }) })
   return id
 }
 

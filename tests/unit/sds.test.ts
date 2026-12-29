@@ -17,6 +17,7 @@ import { deleteRevision, InUse } from '../../src/lib/db/formulations'
 import { fromMhlwSchema, sdsReportSchema, toMhlwSchema } from '../../src/lib/engine/schema'
 import { exportBackup, parseBackup, restoreBackup } from '../../src/lib/io/backup'
 import { applyCandidates, buildCandidates, candidateKeys, changedKeys } from '../../src/lib/sds/candidates'
+import { leaksOf, reveal, tenPercentBand, withhold } from '../../src/lib/sds/masking'
 import { splitKeys, staleSds } from '../../src/lib/sds/updates'
 import { concentrationOf, documentSchema, emptyDocument, targetOf } from '../../src/lib/sds/model'
 
@@ -156,5 +157,31 @@ describe('SDS overtaken by a change', () => {
     d.composition.components = []
     d.sections[0] = { number: 1, state: 'not_available', text: '', references: [] }
     expect(splitKeys(d, candidates, ['product'])).toMatchObject({ apply: ['composition', 'section:1'], check: ['product'] })
+  })
+})
+
+describe('a component notified under a substitute name', () => {
+  it('widens the content to steps of ten', () => {
+    expect([[12, 18], [5, 5], [20, 20], [0, 100], [100, 100]].map(([a, b]) => tenPercentBand(a!, b!))).toEqual([
+      { min: 10, max: 20 },
+      { min: 0, max: 10 },
+      { min: 20, max: 30 },
+      { min: 0, max: 100 },
+      { min: 90, max: 100 },
+    ])
+  })
+
+  it('hides the identity, keeps the record, is accepted by the engine and finds what still tells', () => {
+    const d = fixture()
+    const c = d.composition.components[0]!
+    d.jurisdiction = 'JP'
+    const made = withhold(d, c.id, 'Alkyl benzene', '2026-12-29T00:00:00Z')!
+    expect(made.document.composition.components[0]).toMatchObject({ name: 'Alkyl benzene', cas: null })
+    expect(made.record).toMatchObject({ cas: c.cas, name: c.name })
+    expect(errors(made.document)).toEqual([])
+    made.document.sections[14] = { number: 15, state: 'reported', text: `CAS ${c.cas} is listed`, references: [] }
+    expect(leaksOf(made.document, [made.record])).toContain(c.cas)
+    expect(reveal(made.document, made.record).composition.components[0]).toEqual(c)
+    expect(withhold({ ...d, jurisdiction: 'US' }, c.id, 'x', '')).toBeNull()
   })
 })

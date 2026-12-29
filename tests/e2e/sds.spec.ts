@@ -188,3 +188,33 @@ test('a newer formulation is listed and drafted, with the reason written out', a
   // The imported text was not generated here, so it is named for checking and left as it was.
   await expect(page.getByText('To be checked by hand', { exact: false })).toBeVisible()
 })
+
+test('a trade secret is withheld with a kept record, and saved phrases are reused', async ({ page }, info) => {
+  const fixture = JSON.parse(readFileSync('tests/fixtures/sds-synthetic.json', 'utf8'))
+  fixture.jurisdiction = 'JP'
+  await setUp(page)
+  await importFile(page, fixture)
+  await page.getByRole('button', { name: /^3\. / }).click()
+  await page.getByRole('button', { name: 'Withhold as a trade secret' }).first().click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Substitute chemical name').fill('Alkyl benzene')
+  const apply = dialog.getByRole('button', { name: 'Replace with the substitute name' })
+  await expect(apply).toBeDisabled()
+  for (const box of await dialog.getByRole('checkbox').all()) await box.click()
+  await apply.click()
+  await expect(page.getByText('Keep this record for five years', { exact: false })).toBeVisible()
+  await page.screenshot({ path: info.outputPath('withheld.png'), fullPage: true })
+
+  await page.getByRole('button', { name: /^16\. / }).click()
+  await page.getByLabel('Content').fill('Ask the maker.')
+  await page.getByRole('button', { name: 'Save this text as a phrase' }).click()
+  await page.getByLabel('Content').fill('')
+  await page.getByLabel('Saved phrases').click()
+  await page.getByRole('option', { name: 'Ask the maker.' }).click()
+  await page.getByRole('button', { name: 'Insert' }).click()
+  await expect(page.getByLabel('Content')).toHaveValue('Ask the maker.')
+  await expect(page.getByTestId('save-state')).toContainText('Saved')
+  await page.reload()
+  await page.getByRole('button', { name: /^3\. / }).click()
+  await expect(page.getByText('Keep this record for five years', { exact: false })).toBeVisible()
+})

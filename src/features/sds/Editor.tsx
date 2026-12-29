@@ -10,6 +10,9 @@ import { bases } from '@/lib/composition/model'
 import { sha256 } from '@/lib/io/backup'
 import { sectionStates, type SdsComponent, type SdsDocument, type SdsProperty, type SdsReference, type SdsSource } from '@/lib/sds/model'
 import { today } from './download'
+import { Masking } from './Masking'
+import { Phrases } from './Phrases'
+import type { Withheld } from '@/lib/sds/masking'
 import { Choice, Text } from './fields'
 
 export type Target = 'header' | 'sources' | number
@@ -19,7 +22,8 @@ interface Props {
   document: SdsDocument
   logo: string
   disabled: boolean
-  change: (document: SdsDocument, manual?: string[], logo?: string) => void
+  withheld: Withheld[]
+  change: (document: SdsDocument, manual?: string[], logo?: string, withheld?: Withheld[]) => void
 }
 
 export function Editor(props: Props) {
@@ -136,6 +140,12 @@ function SectionText({ document: d, change, number }: Props & { number: number }
         value={section.text}
         onChange={(text) => set({ text })}
       />
+      <Phrases
+        section={number}
+        language={d.language}
+        text={section.text}
+        insert={(phrase) => set({ state: 'reported', text: section.state === 'reported' && section.text ? `${section.text}\n${phrase}` : phrase })}
+      />
       <References
         sources={d.sources}
         value={section.references}
@@ -193,7 +203,7 @@ function References(props: {
   )
 }
 
-function Composition({ document: d, change }: Props) {
+function Composition({ document: d, change, withheld }: Props) {
   const { t } = useTranslation()
   const set = (composition: SdsDocument['composition']) => change({ ...d, composition }, ['composition'])
   const row = (index: number, patch: Partial<SdsComponent>) =>
@@ -242,6 +252,12 @@ function Composition({ document: d, change }: Props) {
               options={bases.map((b) => [b, t(`formulation.${b}`)])}
             />
           </div>
+          <Masking
+            document={d}
+            component={c}
+            withheld={withheld}
+            change={(next, records) => change(next, ['composition'], undefined, records)}
+          />
           <References
             sources={d.sources}
             value={c.references}
