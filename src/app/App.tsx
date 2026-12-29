@@ -27,7 +27,14 @@ const RegulationsPage = lazy(() => import('@/features/regulations/RegulationsPag
 const ImportsPage = lazy(() => import('@/features/imports/ImportsPage').then((m) => ({ default: m.ImportsPage })))
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })))
 
+const SuppliersPage = lazy(() => import('@/features/suppliers/SuppliersPage').then((m) => ({ default: m.SuppliersPage })))
+const ItemsPage = lazy(() => import('@/features/items/ItemsPage').then((m) => ({ default: m.ItemsPage })))
+const ItemPage = lazy(() => import('@/features/items/ItemPage').then((m) => ({ default: m.ItemPage })))
+
 const titles = {
+  '/suppliers': 'nav.suppliers',
+  '/materials': 'nav.materials',
+  '/products': 'nav.products',
   '/substances': 'nav.substances',
   '/regulations': 'nav.regulations',
   '/imports': 'nav.imports',
@@ -81,7 +88,7 @@ export function App() {
 
   if (!studio) return <p className="p-6">{t('common.loading')}</p>
 
-  const page = t(titles[pathname as keyof typeof titles] ?? 'nav.home')
+  const page = t(titles[`/${pathname.split('/')[1]}` as keyof typeof titles] ?? 'nav.home')
 
   return (
     <StudioContext value={studio}>
@@ -129,6 +136,11 @@ export function App() {
                 <Routes>
                   <Route path="/" element={<HomePage />} />
                   <Route path="/substances" element={<SubstancesPage />} />
+                  <Route path="/suppliers" element={<SuppliersPage />} />
+                  <Route path="/materials" element={<ItemsPage kind="material" />} />
+                  <Route path="/materials/:id" element={<ItemPage kind="material" />} />
+                  <Route path="/products" element={<ItemsPage kind="product" />} />
+                  <Route path="/products/:id" element={<ItemPage kind="product" />} />
                   <Route path="/regulations" element={<RegulationsPage />} />
                   <Route path="/imports" element={<ImportsPage />} />
                   <Route path="/settings" element={<SettingsPage />} />

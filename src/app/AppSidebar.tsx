@@ -1,4 +1,4 @@
-import { Atom, ChevronsUpDown, FlaskConical, FolderKanban, FolderPlus, ListChecks, Scale, Settings } from 'lucide-react'
+import { Atom, Boxes, ChevronsUpDown, Package, Truck, FlaskConical, FolderKanban, FolderPlus, ListChecks, Scale, Settings } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -32,6 +32,9 @@ export function AppSidebar() {
   const items = [
     { to: '/', label: t('nav.home'), icon: FolderKanban },
     { to: '/substances', label: t('nav.substances'), icon: Atom },
+    { to: '/suppliers', label: t('nav.suppliers'), icon: Truck },
+    { to: '/materials', label: t('nav.materials'), icon: Boxes },
+    { to: '/products', label: t('nav.products'), icon: Package },
     { to: '/regulations', label: t('nav.regulations'), icon: Scale },
     { to: '/imports', label: t('nav.imports'), icon: ListChecks },
     { to: '/settings', label: t('nav.settings'), icon: Settings },
@@ -77,7 +80,7 @@ export function AppSidebar() {
             <SidebarMenu>
               {items.map((item) => (
                 <SidebarMenuItem key={item.to}>
-                  <SidebarMenuButton asChild isActive={pathname === item.to}>
+                  <SidebarMenuButton asChild isActive={item.to === '/' ? pathname === '/' : pathname.startsWith(item.to)}>
                     <Link to={item.to} onClick={() => setOpenMobile(false)}>
                       <item.icon aria-hidden />
                       {item.label}

@@ -1,0 +1,318 @@
+import { ArrowLeft, Copy, Pencil } from 'lucide-react'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link, useNavigate, useParams } from 'react-router'
+import { toast } from 'sonner'
+import { useStudio } from '@/app/context'
+import { RecordDialog, type RecordForm } from '@/components/shared/RecordDialog'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { formatAmount } from '@/lib/composition/model'
+import type { Item, ItemKind, Revision } from '@/lib/db/db'
+import {
+  createSwitchDraft,
+  deleteRevision,
+  duplicateItem,
+  InUse,
+  InvalidLines,
+  issueRevision,
+  reviseItem,
+  updateItem,
+} from '@/lib/db/formulations'
+import { componentName } from './describe'
+import { LineEditor } from './LineEditor'
+import { Structure } from './Structure'
+import { useFormulations, type Formulations } from './useFormulations'
+
+export function ItemPage({ kind }: { kind: ItemKind }) {
+  const { t } = useTranslation()
+  const { id = '' } = useParams()
+  const data = useFormulations()
+  const item = data?.items.get(id)
+  if (!data) return <p>{t('common.loading')}</p>
+  if (!item || item.kind !== kind) {
+    return (
+      <div className="grid justify-items-start gap-2 text-sm">
+        <p>{t('formulation.notFound')}</p>
+        <Link className="underline" to={`/${kind}s`}>
+          {t(`nav.${kind}s`)}
+        </Link>
+      </div>
+    )
+  }
+  return <Detail key={item.id} item={item} data={data} />
+}
+
+function Detail({ item, data }: { item: Item; data: Formulations }) {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const { workspace } = useStudio()
+  const [chosen, setChosen] = useState<string | null>(null)
+  const [form, setForm] = useState<RecordForm | null>(null)
+  const [problem, setProblem] = useState<string | null>(null)
+  const revisions = data.of(item.id)
+  const newest = revisions.at(-1)
+  const revision = revisions.find((r) => r.id === chosen) ?? newest
+  if (!revision) return null
+
+  const act = async (action: () => Promise<unknown>) => {
+    setProblem(null)
+    try {
+      await action()
+    } catch (error) {
+      if (error instanceof InUse) setProblem(t('formulation.cannotDelete', { users: error.usages.join(', ') }))
+      else setProblem(t(error instanceof InvalidLines ? 'formulation.cannotIssue' : 'formulation.failed'))
+    }
+  }
+
+  const fields = { code: item.code, name: item.name, supplierId: item.supplierId }
+  const suppliers = item.kind === 'material' ? [...data.suppliers.values()] : undefined
+
+  return (
+    <div className="grid min-w-0 gap-4">
+      <Link className="text-muted-foreground flex items-center gap-1 text-sm" to={`/${item.kind}s`}>
+        <ArrowLeft className="size-4" aria-hidden />
+        {t(`nav.${item.kind}s`)}
+      </Link>
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="text-xl font-semibold break-all">
+          {item.code} {item.name}
+        </h1>
+        {item.archived && <Badge variant="outline">{t('formulation.archived')}</Badge>}
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() =>
+            setForm({
+              title: t('formulation.edit'),
+              initial: fields,
+              save: (values) => updateItem(workspace, item.id, values),
+            })
+          }
+        >
+          <Pencil aria-hidden />
+          {t('formulation.edit')}
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() =>
+            setForm({
+              title: t('formulation.duplicateTitle', { name: item.code }),
+              initial: { ...fields, code: '' },
+              save: async (values) => {
+                const copy = await duplicateItem(workspace, item, revision, values.code, values.name)
+                await navigate(`/${copy.kind}s/${copy.id}`)
+              },
+            })
+          }
+        >
+          <Copy aria-hidden />
+          {t('formulation.duplicateAction')}
+        </Button>
+      </div>
+      {item.supplierId && (
+        <p className="text-muted-foreground text-sm">
+          {t('formulation.supplier')}: {data.suppliers.get(item.supplierId)?.name}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <Select value={revision.id} onValueChange={setChosen}>
+          <SelectTrigger aria-label={t('formulation.version')} className="w-52">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {revisions.map((r) => (
+              <SelectItem key={r.id} value={r.id}>
+                v{r.number} {t(`formulation.${r.status}`)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Badge variant={revision.status === 'issued' ? 'secondary' : 'outline'}>{t(`formulation.${revision.status}`)}</Badge>
+        {revision.status === 'draft' ? (
+          <Button
+            onClick={() =>
+              void act(async () => {
+                await issueRevision(workspace, revision.id)
+                toast.success(t('formulation.issuedDone'))
+              })
+            }
+          >
+            {t('formulation.issue')}
+          </Button>
+        ) : (
+          newest?.status === 'issued' && (
+            <Button onClick={() => void act(async () => setChosen(await reviseItem(workspace, item)))}>
+              {t('formulation.revise')}
+            </Button>
+          )
+        )}
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button variant="outline">{t('formulation.delete')}</Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{t('formulation.deleteTitle', { number: revision.number })}</AlertDialogTitle>
+              <AlertDialogDescription>
+                {t(revisions.length === 1 ? 'formulation.deleteLast' : 'formulation.deleteHelp')}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() =>
+                  void act(async () => {
+                    await deleteRevision(workspace, revision.id)
+                    setChosen(null)
+                    if (revisions.length === 1) await navigate(`/${item.kind}s`)
+                  })
+                }
+              >
+                {t('formulation.delete')}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
+      {problem && (
+        <Alert variant="destructive">
+          <AlertDescription>{problem}</AlertDescription>
+        </Alert>
+      )}
+      <Tabs defaultValue="composition" className="min-w-0">
+        <TabsList>
+          <TabsTrigger value="composition">{t('formulation.composition')}</TabsTrigger>
+          <TabsTrigger value="structure">{t('formulation.structure')}</TabsTrigger>
+          {item.kind === 'material' && <TabsTrigger value="usage">{t('formulation.usage')}</TabsTrigger>}
+        </TabsList>
+        <TabsContent value="composition" className="min-w-0">
+          {revision.status === 'draft' ? (
+            <LineEditor key={revision.id} revision={revision} data={data} />
+          ) : (
+            <Issued revision={revision} data={data} />
+          )}
+        </TabsContent>
+        <TabsContent value="structure" className="min-w-0">
+          <Structure revision={revision} data={data} />
+        </TabsContent>
+        {item.kind === 'material' && (
+          <TabsContent value="usage" className="min-w-0">
+            <Usage item={item} data={data} />
+          </TabsContent>
+        )}
+      </Tabs>
+      <RecordDialog form={form} suppliers={suppliers} onClose={() => setForm(null)} />
+    </div>
+  )
+}
+
+function Issued({ revision, data }: { revision: Revision; data: Formulations }) {
+  const { t } = useTranslation()
+  return (
+    <div className="grid gap-2">
+      <p className="text-muted-foreground text-sm">
+        {t('formulation.immutable')} {t('formulation.basis')}: {t(`formulation.${revision.basis}`)}
+      </p>
+      <div className="min-w-0 rounded-lg border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('formulation.component')}</TableHead>
+              <TableHead className="text-right">{t('formulation.amount')}</TableHead>
+              <TableHead>{t('formulation.basis')}</TableHead>
+              <TableHead>{t('formulation.source')}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {revision.lines.map((line) => (
+              <TableRow key={line.id}>
+                <TableCell className="whitespace-normal">{componentName(line.component, data, t)}</TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {formatAmount(line, t('formulation.undisclosed'), t('formulation.blank'))}
+                </TableCell>
+                <TableCell>{t(`formulation.${line.basis}`)}</TableCell>
+                <TableCell className="whitespace-normal">{line.source}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
+  )
+}
+
+/** Where the revisions of a material are used, with a draft that moves a user to the newest one. */
+function Usage({ item, data }: { item: Item; data: Formulations }) {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const { workspace } = useStudio()
+  const [failed, setFailed] = useState(false)
+  const own = new Map(data.of(item.id).map((r) => [r.id, r]))
+  const newest = data.of(item.id).findLast((r) => r.status === 'issued')
+  const users = [...data.revisions.values()].flatMap((user) => {
+    const used = user.lines.flatMap((l) =>
+      l.component.kind === 'material' && own.has(l.component.revisionId) ? [own.get(l.component.revisionId)!] : [],
+    )
+    const owner = data.items.get(user.itemId)
+    return owner && used.length > 0 ? [{ user, owner, used }] : []
+  })
+  if (users.length === 0) return <p className="text-muted-foreground text-sm">{t('formulation.unused')}</p>
+
+  return (
+    <div className="grid gap-2">
+      {failed && (
+        <Alert variant="destructive">
+          <AlertDescription>{t('formulation.failed')}</AlertDescription>
+        </Alert>
+      )}
+      <ul className="grid max-w-3xl gap-2">
+        {users.map(({ user, owner, used }) => {
+          const latestOfOwner = data.of(owner.id).at(-1)?.id === user.id
+          const old = newest ? used.filter((r) => r.number < newest.number) : []
+          return (
+            <li key={user.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-2 text-sm">
+              <span className="break-all">
+                <Link className="underline" to={`/${owner.kind}s/${owner.id}`}>
+                  {owner.code} v{user.number}
+                </Link>{' '}
+                {owner.name} · {t('formulation.uses', { versions: used.map((r) => `v${r.number}`).join(', ') })}
+              </span>
+              {latestOfOwner && newest && old.length > 0 && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setFailed(false)
+                    createSwitchDraft(workspace, owner, old.map((r) => r.id), newest.id).then(
+                      () => navigate(`/${owner.kind}s/${owner.id}`),
+                      () => setFailed(true),
+                    )
+                  }}
+                >
+                  {t('formulation.switch', { number: newest.number })}
+                </Button>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
