@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldLabel } from '@/components/ui/field'
-import { canWithhold, conditions, reveal, withhold, type Withheld } from '@/lib/sds/masking'
+import { canWithhold, conditions, reveal, shownRange, withhold, type Withheld } from '@/lib/sds/masking'
 import type { SdsComponent, SdsDocument } from '@/lib/sds/model'
 import { Text } from './fields'
 
@@ -36,7 +36,11 @@ export function Masking(props: {
     )
   }
   if (!canWithhold(d, c)) return null
-  const emergency = d.supplier.emergency_contact.trim() !== ''
+  const us = d.jurisdiction === 'US'
+  const required = us ? conditions.US : conditions.JP
+  // Japan's manual requires a contact for doctors; the US rule requires disclosure on demand.
+  const emergency = us || d.supplier.emergency_contact.trim() !== ''
+  const exact = shownRange(d.jurisdiction, c.concentration.min, c.concentration.max) === null
 
   const apply = () => {
     const made = withhold(d, c.id, substitute, new Date().toISOString())
@@ -64,14 +68,23 @@ export function Masking(props: {
           <DialogHeader>
             <DialogTitle>{t('sds.withhold')}</DialogTitle>
             <DialogDescription>
-              {t('sds.withholdHelp')}{' '}
-              <a className="underline" href="https://www.mhlw.go.jp/content/11300000/001663302.pdf" target="_blank" rel="noreferrer noopener">
-                {t('sds.manual')}
+              {t(us ? 'sds.withholdHelpUs' : 'sds.withholdHelp')}{' '}
+              <a
+                className="underline"
+                href={
+                  us
+                    ? 'https://www.ecfr.gov/current/title-29/section-1910.1200#p-1910.1200(i)'
+                    : 'https://www.mhlw.go.jp/content/11300000/001663302.pdf'
+                }
+                target="_blank"
+                rel="noreferrer noopener"
+              >
+                {t(us ? 'sds.ecfr' : 'sds.manual')}
               </a>
             </DialogDescription>
           </DialogHeader>
           <Text id="substitute" label={t('sds.substitute')} value={substitute} onChange={setSubstitute} />
-          {conditions.map((key) => (
+          {required.map((key) => (
             <Field key={key} orientation="horizontal">
               <Checkbox
                 id={`condition-${key}`}
@@ -82,8 +95,9 @@ export function Masking(props: {
             </Field>
           ))}
           {!emergency && <p className="text-destructive">{t('sds.needEmergency')}</p>}
+          {exact && <p>{t('sds.noRange')}</p>}
           <DialogFooter>
-            <Button disabled={!emergency || !substitute.trim() || stated.length < conditions.length} onClick={apply}>
+            <Button disabled={!emergency || !substitute.trim() || stated.length < required.length} onClick={apply}>
               {t('sds.withholdApply')}
             </Button>
           </DialogFooter>
