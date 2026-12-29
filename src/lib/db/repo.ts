@@ -1,0 +1,52 @@
+import { defaultLanguage, isLanguage, type Language } from '@/i18n'
+import { databases, newId, type Project, type Workspace } from './db'
+import { tracked } from './saveState'
+
+export async function getLanguage(): Promise<Language> {
+  const value = (await databases.real.settings.get('language'))?.value
+  return isLanguage(value) ? value : defaultLanguage
+}
+
+export async function setLanguage(language: Language) {
+  await tracked(() => databases.real.settings.put({ key: 'language', value: language }))
+}
+
+export async function getWorkspace(): Promise<Workspace> {
+  return (await databases.real.settings.get('workspace'))?.value === 'demo' ? 'demo' : 'real'
+}
+
+export async function setWorkspace(workspace: Workspace) {
+  await tracked(() => databases.real.settings.put({ key: 'workspace', value: workspace }))
+}
+
+export async function createProject(workspace: Workspace, name: string): Promise<Project> {
+  const now = new Date().toISOString()
+  const project: Project = { id: newId('prj', workspace), name: name.trim(), createdAt: now, updatedAt: now }
+  const db = databases[workspace]
+  await tracked(() =>
+    db.transaction('rw', db.projects, db.settings, async () => {
+      await db.projects.add(project)
+      await db.settings.put({ key: 'activeProjectId', value: project.id })
+    }),
+  )
+  return project
+}
+
+export async function renameProject(workspace: Workspace, id: string, name: string) {
+  await tracked(async () => {
+    const changed = await databases[workspace].projects.update(id, {
+      name: name.trim(),
+      updatedAt: new Date().toISOString(),
+    })
+    if (!changed) throw new Error('project not found')
+  })
+}
+
+export async function selectProject(workspace: Workspace, id: string) {
+  await tracked(() => databases[workspace].settings.put({ key: 'activeProjectId', value: id }))
+}
+
+export async function openSample(name: string) {
+  if ((await databases.demo.projects.count()) === 0) await createProject('demo', name)
+  await setWorkspace('demo')
+}

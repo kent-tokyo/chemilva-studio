@@ -1,0 +1,91 @@
+import { ChevronsUpDown, FlaskConical, FolderKanban, FolderPlus, Settings } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { Link, useLocation } from 'react-router'
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  useSidebar,
+} from '@/components/ui/sidebar'
+import { selectProject } from '@/lib/db/repo'
+import { useStudio } from './context'
+
+export function AppSidebar() {
+  const { t } = useTranslation()
+  const { pathname } = useLocation()
+  const { setOpenMobile } = useSidebar()
+  const { workspace, projects, active, createProject, renameProject } = useStudio()
+  const items = [
+    { to: '/', label: t('nav.home'), icon: FolderKanban },
+    { to: '/settings', label: t('nav.settings'), icon: Settings },
+  ]
+
+  return (
+    <Sidebar>
+      <SidebarHeader>
+        <div className="flex items-center gap-2 px-2 py-1 font-semibold">
+          <FlaskConical className="size-5" aria-hidden />
+          Chemilva Studio
+        </div>
+        <span className="text-muted-foreground px-2 text-xs">{t('nav.project')}</span>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className="w-full justify-between" data-testid="project-switcher">
+              <span className="truncate">{active?.name ?? t('nav.noProject')}</span>
+              <ChevronsUpDown aria-hidden />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-60">
+            {projects.map((project) => (
+              <DropdownMenuItem
+                key={project.id}
+                onSelect={() => void selectProject(workspace, project.id).catch(() => undefined)}
+              >
+                <span className="truncate">{project.name}</span>
+              </DropdownMenuItem>
+            ))}
+            {projects.length > 0 && <DropdownMenuSeparator />}
+            <DropdownMenuItem onSelect={createProject}>
+              <FolderPlus aria-hidden />
+              {t('project.create')}
+            </DropdownMenuItem>
+            {active && <DropdownMenuItem onSelect={() => renameProject(active)}>{t('project.rename')}</DropdownMenuItem>}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </SidebarHeader>
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupLabel>{t('nav.menu')}</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {items.map((item) => (
+                <SidebarMenuItem key={item.to}>
+                  <SidebarMenuButton asChild isActive={pathname === item.to}>
+                    <Link to={item.to} onClick={() => setOpenMobile(false)}>
+                      <item.icon aria-hidden />
+                      {item.label}
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+    </Sidebar>
+  )
+}

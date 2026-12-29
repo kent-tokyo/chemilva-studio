@@ -1,0 +1,130 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { Check, CircleAlert, Search } from 'lucide-react'
+import { useCallback, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Navigate, Route, Routes, useLocation } from 'react-router'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
+import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
+import { Button } from '@/components/ui/button'
+import { Separator } from '@/components/ui/separator'
+import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
+import { Toaster } from '@/components/ui/sonner'
+import { Spinner } from '@/components/ui/spinner'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { HomePage } from '@/features/projects/HomePage'
+import { ProjectDialog, type ProjectDialogState } from '@/features/projects/ProjectDialog'
+import { SettingsPage } from '@/features/settings/SettingsPage'
+import { databases, type Project, type Workspace } from '@/lib/db/db'
+import { setWorkspace } from '@/lib/db/repo'
+import { useSaveState } from '@/lib/db/saveState'
+import { AppSidebar } from './AppSidebar'
+import { CommandMenu } from './CommandMenu'
+import { StudioContext, type Studio } from './context'
+
+function SaveBadge() {
+  const { t } = useTranslation()
+  const state = useSaveState()
+  return (
+    <Badge variant={state === 'error' ? 'destructive' : 'outline'} role="status" data-testid="save-state">
+      {state === 'saving' ? <Spinner /> : state === 'saved' ? <Check aria-hidden /> : <CircleAlert aria-hidden />}
+      <span className="max-sm:sr-only">{t(`save.${state}`)}</span>
+    </Badge>
+  )
+}
+
+export function App() {
+  const { t } = useTranslation()
+  const { pathname } = useLocation()
+  const [dialog, setDialog] = useState<ProjectDialogState>(null)
+  const [commandOpen, setCommandOpen] = useState(false)
+
+  const data = useLiveQuery(async () => {
+    const workspace: Workspace =
+      (await databases.real.settings.get('workspace'))?.value === 'demo' ? 'demo' : 'real'
+    const db = databases[workspace]
+    const [projects, activeId] = await Promise.all([
+      db.projects.orderBy('name').toArray(),
+      db.settings.get('activeProjectId'),
+    ])
+    return { workspace, projects, activeId: activeId?.value }
+  })
+
+  const createProject = useCallback(() => setDialog({ mode: 'create' }), [])
+  const renameProject = useCallback((project: Project) => setDialog({ mode: 'rename', project }), [])
+
+  const studio = useMemo<Studio | null>(
+    () =>
+      data
+        ? {
+            workspace: data.workspace,
+            projects: data.projects,
+            active: data.projects.find((p) => p.id === data.activeId),
+            createProject,
+            renameProject,
+          }
+        : null,
+    [data, createProject, renameProject],
+  )
+
+  if (!studio) return <p className="p-6">{t('common.loading')}</p>
+
+  const page = pathname === '/settings' ? t('nav.settings') : t('nav.home')
+
+  return (
+    <StudioContext value={studio}>
+      <TooltipProvider>
+        <SidebarProvider>
+          <AppSidebar />
+          <SidebarInset className="min-w-0">
+            <header className="flex h-14 items-center gap-2 border-b px-3">
+              <SidebarTrigger />
+              <Separator orientation="vertical" className="h-5! self-center!" />
+              <Breadcrumb aria-label={t('a11y.breadcrumb')} className="min-w-0 flex-1">
+                <BreadcrumbList className="flex-nowrap">
+                  {studio.active && (
+                    <>
+                      <BreadcrumbItem className="max-sm:hidden">
+                        <span className="max-w-64 truncate">{studio.active.name}</span>
+                      </BreadcrumbItem>
+                      <BreadcrumbSeparator className="max-sm:hidden" />
+                    </>
+                  )}
+                  <BreadcrumbItem>
+                    <BreadcrumbPage>{page}</BreadcrumbPage>
+                  </BreadcrumbItem>
+                </BreadcrumbList>
+              </Breadcrumb>
+              <SaveBadge />
+              <Button variant="outline" size="sm" onClick={() => setCommandOpen(true)}>
+                <Search aria-hidden />
+                <span className="max-sm:sr-only">{t('command.open')}</span>
+                <kbd className="text-muted-foreground text-xs max-md:hidden">⌘K / Ctrl+K</kbd>
+              </Button>
+            </header>
+            <div className="grid min-w-0 gap-4 p-4 md:p-6">
+              {studio.workspace === 'demo' && (
+                <Alert>
+                  <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+                    {t('sample.banner')}
+                    <Button variant="outline" size="sm" onClick={() => void setWorkspace('real').catch(() => undefined)}>
+                      {t('sample.leave')}
+                    </Button>
+                  </AlertDescription>
+                </Alert>
+              )}
+              <Routes>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/settings" element={<SettingsPage />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </div>
+          </SidebarInset>
+          <CommandMenu open={commandOpen} onOpenChange={setCommandOpen} />
+          <ProjectDialog state={dialog} workspace={studio.workspace} onClose={() => setDialog(null)} />
+        </SidebarProvider>
+      </TooltipProvider>
+      <Toaster />
+    </StudioContext>
+  )
+}
