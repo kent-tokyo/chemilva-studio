@@ -139,6 +139,11 @@ export async function checkSnapshots(json: string) {
   return (await call({ type: 'snapshots', json })).data as Answer<boolean>
 }
 
+/** A trade or transport call; the caller checks the shape of what it shows. */
+export async function tradeCall(request: Extract<EngineCall, { type: 'hs' | 'us49' | 'us49Sds' | 'road' }>) {
+  return (await call(request)).data as Answer<unknown>
+}
+
 export async function sdsCompare(before: string, after: string) {
   return (await call({ type: 'sdsCompare', before, after })).data as Answer<SdsChange[]>
 }

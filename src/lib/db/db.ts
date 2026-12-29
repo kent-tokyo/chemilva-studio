@@ -1,4 +1,5 @@
 import type { Rule } from '@/lib/impact/model'
+import type { ReviewKind } from '@/lib/trade/schema'
 import type { LabelElement, Paper } from '@/lib/label/model'
 import Dexie, { type EntityTable, type Table } from 'dexie'
 import type { Basis, Line } from '@/lib/composition/model'
@@ -226,6 +227,20 @@ export interface CustomerList {
   importedAt: string
 }
 
+/** A trade or transport check kept as it was answered, with the person's note. */
+export interface TradeReview {
+  id: string
+  projectId: string
+  kind: ReviewKind
+  title: string
+  /** What was asked and what the engine answered, as JSON text. */
+  input: string
+  output: string
+  memo: string
+  engineVersion: string
+  createdAt: string
+}
+
 export interface SdsRecord {
   id: string
   projectId: string
@@ -344,6 +359,7 @@ export type StudioDb = Dexie & {
   regDatasets: EntityTable<RegDataset, 'id'>
   assessments: EntityTable<Assessment, 'id'>
   customerLists: EntityTable<CustomerList, 'id'>
+  tradeReviews: EntityTable<TradeReview, 'id'>
   labelTemplates: EntityTable<LabelTemplate, 'id'>
   fieldDefs: EntityTable<FieldDef, 'id'>
   sds: EntityTable<SdsRecord, 'id'>
@@ -387,6 +403,7 @@ export function createDb(name: string): StudioDb {
   })
   db.version(9).stores({ labels: 'id, projectId, sdsRevisionId', labelTemplates: 'id, projectId' })
   db.version(10).stores({ regDatasets: 'id, projectId', assessments: 'id, projectId', customerLists: 'id, projectId' })
+  db.version(11).stores({ tradeReviews: 'id, projectId' })
   return db
 }
 
@@ -396,6 +413,6 @@ export const databases: Record<Workspace, StudioDb> = {
   demo: createDb('chemilva-studio-demo'),
 }
 
-export function newId(kind: 'prj' | 'att' | 'sub' | 'sup' | 'itm' | 'rev' | 'scn' | 'ghs' | 'rvw' | 'sds' | 'sdv' | 'fld' | 'rcv' | 'mst' | 'mrc' | 'lbl' | 'tpl' | 'rds' | 'asm' | 'cst', workspace: Workspace = 'real'): string {
+export function newId(kind: 'prj' | 'att' | 'sub' | 'sup' | 'itm' | 'rev' | 'scn' | 'ghs' | 'rvw' | 'sds' | 'sdv' | 'fld' | 'rcv' | 'mst' | 'mrc' | 'lbl' | 'tpl' | 'rds' | 'asm' | 'cst' | 'trv', workspace: Workspace = 'real'): string {
   return `${workspace === 'demo' ? 'demo_' : ''}${kind}_${crypto.randomUUID()}`
 }
