@@ -37,9 +37,9 @@ export async function loadProducts(workspace: Workspace, projectId: string) {
     .filter((item) => !item.archived)
     .flatMap((item) => {
       const revision = currentRevision(item.id, revisions)
-      return revision ? [{ item, leaves: leavesOf(revision, items, revisions, substances) }] : []
+      return revision ? [{ item, revision, leaves: leavesOf(revision, items, revisions, substances) }] : []
     })
-  return { things, sds, sdsRevisions, labels }
+  return { things, revisions, substances, sds, sdsRevisions, labels }
 }
 
 export async function runAssessment(

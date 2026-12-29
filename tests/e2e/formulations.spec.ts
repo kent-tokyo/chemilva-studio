@@ -64,11 +64,35 @@ test('materials in a product, revision and switch draft', async ({ page }, info)
 
   await page.getByRole('tab', { name: 'Structure' }).click()
   const bySubstance = page.getByTestId('by-substance')
-  await expect(bySubstance).toContainText('chemilva#40')
+  // An undisclosed line without an amount is unknown, not zero.
+  await expect(page.getByTestId('totals')).toContainText('0–100 %')
+  await expect(bySubstance).toContainText('not an upper limit')
   await bySubstance.getByText(/108-88-3.*Routes: 2/).click()
   await expect(bySubstance.getByText(/A v1 A name 60 %.*70 %/)).toBeVisible()
-  await expect(bySubstance.getByText(/Undisclosed or unknown/)).toBeVisible()
+  await expect(bySubstance.getByText(/Undisclosed or unknown · Routes/)).toBeVisible()
   await page.screenshot({ path: info.outputPath('structure.png'), fullPage: true })
+
+  // The acceptance case: A 60 % and B 40 %, nothing else.
+  await create(page, 'product', 'Q', 'A\t60\nB\t40')
+  await issue(page)
+  await page.getByRole('tab', { name: 'Structure' }).click()
+  const total = (cas: string) => page.getByTestId('totals').getByRole('row').filter({ hasText: cas })
+  const expected = [['108-88-3', '50 %'], ['67-64-1', '18 %'], ['71-43-2', '32 %']] as const
+  for (const [cas, value] of expected) await expect(total(cas)).toContainText(value)
+  await page.screenshot({ path: info.outputPath('totals.png'), fullPage: true })
+  const productQ = page.url()
+
+  // A product made of materials is evaluated and written into an SDS from the engine's totals.
+  await page.getByRole('link', { name: 'Compare formulations' }).click()
+  await expect(page.getByTestId('ghs-results').getByRole('row').filter({ hasText: /carcinogen/i })).toContainText('Undetermined')
+  await page.goto('/sds/new')
+  await page.getByLabel('Issued product version').click()
+  await page.getByRole('option', { name: /^Q / }).click()
+  await page.getByRole('button', { name: 'Create draft' }).click()
+  await expect(page).toHaveURL(/\/sds\/.+\/edit/)
+  await page.getByRole('tab', { name: 'Preview' }).click()
+  const composition = page.getByTestId('sds-sheet').getByRole('row')
+  for (const [cas, value] of expected) await expect(composition.filter({ hasText: cas })).toContainText(value.replace(' %', ''))
 
   // Revising A leaves the issued product on v1 until its draft is issued.
   await page.goto('/materials')
@@ -77,12 +101,17 @@ test('materials in a product, revision and switch draft', async ({ page }, info)
   await page.getByLabel('Value 1').fill('50')
   await issue(page)
   await page.getByRole('tab', { name: 'Where used' }).click()
-  await page.getByRole('button', { name: 'Draft a switch to v2' }).click()
+  await page.getByRole('listitem').filter({ hasText: 'P v1' }).getByRole('button', { name: 'Draft a switch to v2' }).click()
   await expect(page.getByRole('heading', { name: 'P P name' })).toBeVisible()
   await expect(page.getByLabel('Component 1')).toContainText('A v2')
   await page.getByRole('combobox', { name: 'Version' }).click()
   await page.getByRole('option', { name: 'v1 Issued' }).click()
   await expect(page.getByRole('cell', { name: 'A v1 A name' })).toBeVisible()
+
+  // The product issued with A v1 keeps its totals.
+  await page.goto(productQ)
+  await page.getByRole('tab', { name: 'Structure' }).click()
+  for (const [cas, value] of expected) await expect(total(cas)).toContainText(value)
 
   // A version in use cannot be deleted.
   await page.goto('/materials')
@@ -91,7 +120,7 @@ test('materials in a product, revision and switch draft', async ({ page }, info)
   await page.getByRole('option', { name: 'v1 Issued' }).click()
   await page.getByRole('button', { name: 'Delete version' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete version' }).click()
-  await expect(page.getByText('Used by: P v1')).toBeVisible()
+  await expect(page.getByText(/Used by: .*P v1/)).toBeVisible()
 })
 
 test('suppliers, duplicate codes, archive and phone width', async ({ page }, info) => {

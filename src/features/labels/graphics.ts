@@ -1,3 +1,6 @@
+// The label's own fonts, so that it does not depend on what the computer has installed.
+import '@fontsource-variable/noto-sans-jp'
+import '@fontsource-variable/noto-sans-sc'
 import JsBarcode from 'jsbarcode'
 import qrcode from 'qrcode-generator'
 import type { Measure } from '@/lib/label/content'

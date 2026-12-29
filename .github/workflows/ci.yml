@@ -30,7 +30,9 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
+      # No --with-deps: the runner already has the libraries, and fetching its extra fonts
+      # from the apt mirror took over three minutes.
+      - run: npx playwright install chromium
       - run: npm run test:e2e
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()

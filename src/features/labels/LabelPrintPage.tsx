@@ -1,5 +1,5 @@
 import { ArrowLeft, Printer } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -7,13 +7,15 @@ import { Choice, Text } from '@/features/sds/fields'
 import { A4, impose, type Sheet } from '@/lib/label/model'
 import { LabelBody } from './LabelSvg'
 import { useLabel, type LabelData } from './useLabel'
+import { useLabelFonts } from './useLabelFonts'
 
 export function LabelPrintPage() {
   const { t } = useTranslation()
   const { id = '' } = useParams()
   const data = useLabel(id)
-  const [fonts, setFonts] = useState(false)
-  useEffect(() => void document.fonts.ready.then(() => setFonts(true)), [])
+  const fonts = useLabelFonts(
+    data ? JSON.stringify([data.revision.document, data.label.elements, t('labels.stamp', { lng: data.revision.document.language })]) : '',
+  )
   if (data === undefined || !fonts) return <p>{t('common.loading')}</p>
   if (!data) return <Link to="/labels">{t('labels.notFound')}</Link>
   return <Print data={data} />

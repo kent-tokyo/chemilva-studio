@@ -101,6 +101,9 @@ test('a list change is traced to products, and customer rules stay apart', async
   await expect(results.getByRole('cell', { name: 'Prohibited' })).toBeVisible()
   await expect(results.getByRole('cell', { name: /Check by hand/ })).toBeVisible()
   await expect(results.getByRole('cell', { name: 'Report required' })).toBeHidden()
+  // P holds M1 at 60 % and M2 at 40 %: toluene 30 + 40 %, ethanol 30 %.
+  await expect(results.getByRole('cell', { name: '70 %', exact: true })).toBeVisible()
+  await expect(results.getByRole('cell', { name: '30 %', exact: true })).toBeVisible()
   // The bundled lists answer in their own column.
   await expect(results.getByRole('cell', { name: '…' })).toHaveCount(0, { timeout: 15_000 })
   await page.screenshot({ path: info.outputPath('customer.png'), fullPage: true })

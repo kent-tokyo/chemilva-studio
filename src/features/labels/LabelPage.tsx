@@ -1,5 +1,5 @@
 import { AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignStartHorizontal, AlignStartVertical, ArrowLeft, Download, Lock, Printer, Trash2, Undo2 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useStudio } from '@/app/context'
@@ -15,6 +15,7 @@ import { contentOf, pictogramsOf, sourceValue, textKinds, valueOf, warningsOf } 
 import { align, elementKinds, round, type Alignment, type ElementKind, type LabelElement } from '@/lib/label/model'
 import { LabelBody } from './LabelSvg'
 import { measure, pictogramUrls } from './graphics'
+import { useLabelFonts } from './useLabelFonts'
 import { useLabel, type LabelData } from './useLabel'
 
 const MAX_LOGO = 200_000
@@ -54,15 +55,14 @@ function Editor({ data }: { data: LabelData }) {
   const [logo, setLogo] = useState(label.logo)
   const [templateName, setTemplateName] = useState('')
   const [message, setMessage] = useState('')
-  const [fonts, setFonts] = useState(false)
   const [scale, setScale] = useState(5)
   const svg = useRef<SVGSVGElement>(null)
   const drag = useRef<{ id: string; x: number; y: number; from: LabelElement[] } | null>(null)
 
-  // Widths are measured with the fonts themselves, so wait for them.
-  useEffect(() => void document.fonts.ready.then(() => setFonts(true)), [])
-
   const doc = revision.document
+  const stamp = revision.status === 'issued' ? '' : t('labels.stamp', { lng: doc.language })
+  // Widths are measured with the fonts themselves, so wait for them.
+  const fonts = useLabelFonts(JSON.stringify([doc, elements, stamp]))
   const content = contentOf(doc)
   const current = elements.find((e) => e.id === selected)
   const warnings = fonts ? warningsOf(elements, label.paper, doc, measure) : []
@@ -127,7 +127,6 @@ function Editor({ data }: { data: LabelData }) {
     if (start && JSON.stringify(start.from) !== JSON.stringify(elements)) commit(elements, start.from)
   }
 
-  const stamp = revision.status === 'issued' ? '' : t('labels.stamp', { lng: doc.language })
 
   const exportSvg = () => {
     const node = svg.current!.cloneNode(true) as SVGSVGElement

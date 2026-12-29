@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import type { CompositionInput } from '@/lib/composition/expansion'
+import { bases } from '@/lib/composition/model'
 import type { Query } from './cas'
 
 const sourceSchema = z.looseObject({
@@ -195,6 +197,24 @@ export const assessmentSchema = z.object({
 })
 export type RawAssessment = z.infer<typeof assessmentSchema>
 
+const interval = z.object({ min: z.string(), max: z.string() })
+const share = z.object({
+  total: interval,
+  uncertain: z.boolean(),
+  paths: z.array(
+    z.object({ items: z.array(z.string()), interval, uncertain: z.boolean(), reasons: z.array(z.string()) }),
+  ),
+})
+
+export const expansionSchema = z.object({
+  product: z.string(),
+  basis: z.enum(bases),
+  substances: z.array(share.extend({ cas: z.string() })),
+  /** A substance may also be part of this, so totals are not upper limits while it is present. */
+  unknown: share.nullable().optional(),
+})
+export type Expansion = z.infer<typeof expansionSchema>
+
 export type EngineCall =
   | { type: 'assess'; documents: string; previous: string; current: string }
   | { type: 'snapshots'; json: string }
@@ -206,6 +226,7 @@ export type EngineCall =
   | { type: 'mixture'; mixture: unknown; asOf: string }
   | { type: 'ghsCheck'; datasets: string }
   | { type: 'ghsLookup'; datasets: string; cas: string[]; jurisdiction: string; asOf: string }
+  | { type: 'expand'; input: CompositionInput }
   | { type: 'screen'; items: ScreenItem[]; laws: string[]; asOf: string }
 
 export type EngineRequest = EngineCall & { id: number }

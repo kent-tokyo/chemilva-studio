@@ -310,7 +310,7 @@ function Compare({ item, data }: { item: Item; data: Formulations }) {
               </Select>
             </Field>
           )}
-          <Results columns={columns} context={{ substances: data.substances, reviews, input }} asOf={asOf} />
+          <Results columns={columns} context={{ substances: data.substances, reviews, input }} asOf={asOf} revisions={data.revisions} />
         </>
       )}
     </div>
