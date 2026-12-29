@@ -5,6 +5,8 @@ import init, {
   GhsCatalog,
   mixture_evaluate_json,
   regulatory_lookup_json,
+  RegulatoryRegistry,
+  sds_assess_changes_json,
   sds_compare_json,
   sds_from_mhlw_json,
   sds_roundtrip_json,
@@ -12,7 +14,7 @@ import init, {
   sds_validate_detailed_json,
 } from '@kent-tokyo/chemilva'
 import wasmUrl from '@kent-tokyo/chemilva/chemilva_wasm_bg.wasm?url'
-import { classificationSchema, fromMhlwSchema, ghsLookupSchema, lookupSchema, mixtureReportSchema, sdsDiffSchema, sdsReportSchema, toMhlwSchema, type EngineRequest, type EngineResponse } from './schema'
+import { classificationSchema, fromMhlwSchema, ghsLookupSchema, lookupSchema, mixtureReportSchema, assessmentSchema, sdsDiffSchema, sdsReportSchema, toMhlwSchema, type EngineRequest, type EngineResponse } from './schema'
 import { availableLaws, labelsFor, screenItems } from './screen'
 
 let ready: Promise<unknown> | undefined
@@ -32,6 +34,16 @@ function endpointLabels(endpoints: string[], lang: string): Record<string, strin
 
 function run(request: EngineRequest): { data: unknown; codes: string[] } {
   switch (request.type) {
+    case 'assess':
+      return {
+        data: answer(() =>
+          assessmentSchema.parse(JSON.parse(sds_assess_changes_json(request.documents, request.previous, request.current))),
+        ),
+        codes: [],
+      }
+    case 'snapshots':
+      // Building the registry is the engine's check of the snapshots.
+      return { data: answer(() => (new RegulatoryRegistry(request.json).free(), true)), codes: [] }
     case 'sdsCompare':
       return {
         data: answer(() => sdsDiffSchema.parse(JSON.parse(sds_compare_json(request.before, request.after))).changes),

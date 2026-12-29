@@ -55,6 +55,9 @@ export function CommandMenu({ open, onOpenChange }: { open: boolean; onOpenChang
               </CommandItem>
             ))}
             <CommandItem onSelect={run(() => navigate('/regulations'))}>{t('nav.regulations')}</CommandItem>
+            <CommandItem onSelect={run(() => navigate('/regulations/datasets'))}>{t('nav.datasets')}</CommandItem>
+            <CommandItem onSelect={run(() => navigate('/impact'))}>{t('nav.impact')}</CommandItem>
+            <CommandItem onSelect={run(() => navigate('/customer-lists'))}>{t('nav.customerLists')}</CommandItem>
             <CommandItem onSelect={run(() => navigate('/imports'))}>{t('nav.imports')}</CommandItem>
             <CommandItem onSelect={run(() => navigate('/settings'))}>{t('nav.settings')}</CommandItem>
           </CommandGroup>

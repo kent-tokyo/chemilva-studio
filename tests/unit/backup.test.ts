@@ -58,7 +58,7 @@ describe('backup', () => {
 
   it('reads a backup written by 0.2.0', async () => {
     const parsed = await parseBackup(readFileSync('tests/fixtures/backup-v2.json', 'utf8'))
-    expect(parsed.formatVersion).toBe(9)
+    expect(parsed.formatVersion).toBe(10)
     await restoreBackup(target, parsed)
     expect((await target.substances.toArray()).map((x) => x.cas)).toEqual(['108-88-3'])
     expect(await target.revisions.count()).toBe(0)
@@ -123,6 +123,30 @@ describe('backup', () => {
 
     expect(await code(parseBackup(await resigned((b) => { b.records.itemLinks[0]!.recordId = 'mrc_missing' })))).toBe('invalid')
     expect(await code(parseBackup(await resigned((b) => { b.records.customRecords[0]!.values = { fld_other: 'x' } })))).toBe('invalid')
+  })
+
+  it('reads a backup written by 0.7.0', async () => {
+    const parsed = await parseBackup(readFileSync('tests/fixtures/backup-v9.json', 'utf8'))
+    await restoreBackup(target, parsed)
+    expect(await target.assessments.count()).toBe(0)
+  })
+
+  it('keeps what an assessment found, with its links on the new IDs', async () => {
+    const at = '2026-12-01T00:00:00.000Z'
+    await source.items.add({ id: 'itm_p', projectId: 'prj_a', kind: 'product', code: 'P', name: 'P', supplierId: null, archived: false, createdAt: at, updatedAt: at })
+    await source.regDatasets.add({ id: 'rds_a', projectId: 'prj_a', name: 'old', json: '[]', importedAt: at })
+    await source.customerLists.add({ id: 'cst_a', projectId: 'prj_a', customer: 'A', name: 'limits', rules: [{ cas: '108-88-3', type: 'report', threshold: '', unit: '', from: '', until: '', note: '' }], importedAt: at })
+    const product = { itemId: 'itm_p', code: 'P', name: 'P', kind: 'product' as const, status: 'review' as const, hits: [{ change: 0, route: '108-88-3' }], sds: [], labels: [], note: 'memo', done: true, history: [{ at, done: true, note: 'memo' }] }
+    const change = { law: 'eu_reach', kind: 'added' as const, legalName: 'x', cas: ['108-88-3'], manual: false, from: '2026-01-01', until: '' }
+    await source.assessments.add({ id: 'asm_a', projectId: 'prj_a', createdAt: at, previousName: 'old', currentName: 'new', previousSources: [], currentSources: [], asOf: '2026-12-01', engineVersion: '0.3.0', amendment: null, changes: [change], products: [product] })
+    await restoreBackup(target, await parseBackup(await exported()))
+    const [[assessment], [item], [list], [dataset]] = await Promise.all([
+      target.assessments.toArray(), target.items.toArray(), target.customerLists.toArray(), target.regDatasets.toArray(),
+    ])
+    expect(assessment!.id).not.toBe('asm_a')
+    expect(assessment!.products[0]).toEqual({ ...product, itemId: item!.id })
+    expect(list).toMatchObject({ customer: 'A', projectId: item!.projectId })
+    expect(dataset!.projectId).toBe(item!.projectId)
   })
 
   it('reads a backup written by 0.6.1', async () => {
@@ -198,7 +222,7 @@ describe('backup', () => {
     const good = await exported()
     expect(await code(parseBackup(good.slice(0, -20)))).toBe('notJson')
     expect(await code(parseBackup('{"hello":1}'))).toBe('notBackup')
-    expect(await code(parseBackup(JSON.stringify({ ...JSON.parse(good), formatVersion: 10 })))).toBe('futureVersion')
+    expect(await code(parseBackup(JSON.stringify({ ...JSON.parse(good), formatVersion: 11 })))).toBe('futureVersion')
     expect(await code(parseBackup(good.replace('溶剤', '改変')))).toBe('integrity')
     expect(await code(parseBackup(await resigned((b) => { b.records.attachments[0]!.dataBase64 = btoa('other') })))).toBe('integrity')
     expect(await code(parseBackup(await resigned((b) => { b.records.attachments[0]!.projectId = 'prj_missing' })))).toBe('invalid')

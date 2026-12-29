@@ -1,3 +1,4 @@
+import { ImpactSummary } from '@/features/impact/ImpactSummary'
 import { Due } from '@/features/received/Due'
 import { FolderPlus, MoreHorizontal } from 'lucide-react'
 import { useCallback, useMemo } from 'react'
@@ -124,6 +125,7 @@ export function HomePage() {
         rowActions={rowActions}
         initialSort={[{ id: 'updatedAt', desc: true }]}
       />
+      <ImpactSummary />
       <Due />
     </section>
   )

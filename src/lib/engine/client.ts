@@ -7,6 +7,7 @@ import type {
   MixtureReport,
   SdsReport,
   SdsChange,
+  RawAssessment,
   EngineResponse,
   LabelMap,
   Lookup,
@@ -119,6 +120,14 @@ export async function sdsToMhlw(json: string) {
 
 export async function sdsFromMhlw(json: string) {
   return (await call({ type: 'sdsFromMhlw', json })).data as Answer<{ document: unknown; assumed: unknown[]; text_only: PathValue[] }>
+}
+
+export async function assessChanges(documents: string, previous: string, current: string) {
+  return (await call({ type: 'assess', documents, previous, current })).data as Answer<RawAssessment>
+}
+
+export async function checkSnapshots(json: string) {
+  return (await call({ type: 'snapshots', json })).data as Answer<boolean>
 }
 
 export async function sdsCompare(before: string, after: string) {

@@ -1,4 +1,4 @@
-import { Atom, Boxes, ChevronsUpDown, Database, FileText, Package, Truck, FlaskConical, FolderKanban, FolderPlus, Inbox, Tag, ListChecks, Rows3, Scale, Settings } from 'lucide-react'
+import { Atom, Contact, Library, TriangleAlert, Boxes, ChevronsUpDown, Database, FileText, Package, Truck, FlaskConical, FolderKanban, FolderPlus, Inbox, Tag, ListChecks, Rows3, Scale, Settings } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -45,6 +45,9 @@ export function AppSidebar() {
     { to: '/sds/inbox', label: t('nav.received'), icon: Inbox },
     { to: '/labels', label: t('nav.labels'), icon: Tag },
     { to: '/regulations', label: t('nav.regulations'), icon: Scale },
+    { to: '/regulations/datasets', label: t('nav.datasets'), icon: Library },
+    { to: '/impact', label: t('nav.impact'), icon: TriangleAlert },
+    { to: '/customer-lists', label: t('nav.customerLists'), icon: Contact },
     { to: '/imports', label: t('nav.imports'), icon: ListChecks },
     { to: '/ghs', label: t('nav.ghs'), icon: Database },
     { to: '/settings', label: t('nav.settings'), icon: Settings },
@@ -91,7 +94,7 @@ export function AppSidebar() {
               {items.map((item) => (
                 <SidebarMenuItem key={item.to}>
                   <SidebarMenuButton asChild isActive={
-                    item.to === '/' ? pathname === '/' : pathname.startsWith(item.to) && !(item.to === '/sds' && pathname.startsWith('/sds/inbox'))
+                    item.to === '/' ? pathname === '/' : pathname.startsWith(item.to) && !(item.to === '/sds' && pathname.startsWith('/sds/inbox')) && !(item.to === '/regulations' && pathname.startsWith('/regulations/datasets'))
                   }>
                     <Link to={item.to} onClick={() => setOpenMobile(false)}>
                       <item.icon aria-hidden />

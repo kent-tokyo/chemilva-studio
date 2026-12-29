@@ -1,0 +1,83 @@
+[
+ {
+  "schema_version": 2,
+  "id": "synthetic-new",
+  "law": "eu_reach",
+  "coverage": {
+   "from": "2026-01-01",
+   "until": null
+  },
+  "coverage_basis": "verified_edition",
+  "source": {
+   "publisher": "架空の発行元（試験用）",
+   "title": "Synthetic list new",
+   "url": "https://example.invalid/synthetic-fixture",
+   "download_url": "https://example.invalid/synthetic-fixture",
+   "terms_url": "https://example.invalid/synthetic-fixture",
+   "retrieved_on": "2026-12-29",
+   "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+   "attribution": "Synthetic test data",
+   "transformation": "Synthetic test data; never a production catalog"
+  },
+  "entries": [
+   {
+    "id": "t",
+    "names": [
+     "架空トルエン指定"
+    ],
+    "cas_numbers": [
+     "108-88-3"
+    ],
+    "legal_name": "架空トルエン指定",
+    "designation": "changed_condition",
+    "codes": {},
+    "notes": "架空の試験データ",
+    "scope": "named_substance",
+    "effective": {
+     "from": "2026-01-01",
+     "until": null
+    },
+    "announced_on": null,
+    "source_locator": "synthetic fixture"
+   },
+   {
+    "id": "b",
+    "names": [
+     "架空ベンゼン指定"
+    ],
+    "cas_numbers": [
+     "71-43-2"
+    ],
+    "legal_name": "架空ベンゼン指定",
+    "designation": "synthetic_test_only",
+    "codes": {},
+    "notes": "架空の試験データ",
+    "scope": "named_substance",
+    "effective": {
+     "from": "2027-01-01",
+     "until": null
+    },
+    "announced_on": null,
+    "source_locator": "synthetic fixture"
+   },
+   {
+    "id": "g",
+    "names": [
+     "架空の化合物群"
+    ],
+    "cas_numbers": [],
+    "legal_name": "架空の化合物群",
+    "designation": "synthetic_test_only",
+    "codes": {},
+    "notes": "架空の試験データ",
+    "scope": "group",
+    "effective": {
+     "from": "2026-01-01",
+     "until": null
+    },
+    "announced_on": null,
+    "source_locator": "synthetic fixture"
+   }
+  ]
+ }
+]
