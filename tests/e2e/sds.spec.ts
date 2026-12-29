@@ -160,3 +160,31 @@ test('a long multilingual SDS prints every character, with repeated table headin
   expect(pages.filter((p) => p.includes('濃度(%)')).length).toBeGreaterThan(1)
   expect(pages[1]).toContain(`2/${pages.length}`)
 })
+
+test('a newer formulation is listed and drafted, with the reason written out', async ({ page }, info) => {
+  const fixture = JSON.parse(readFileSync('tests/fixtures/sds-synthetic.json', 'utf8'))
+  await setUp(page)
+  await importFile(page, fixture)
+  await expect(page.getByTestId('sds-outcome')).toContainText('0 errors')
+  await page.getByRole('button', { name: 'Issue this version' }).click()
+  await expect(page.getByText('This version is issued and cannot change.')).toBeVisible()
+  await page.goto('/sds')
+  await expect(page.getByRole('region', { name: 'SDS to revise' })).toHaveCount(0)
+
+  await page.goto('/products')
+  await page.getByRole('button', { name: 'P-1', exact: true }).click()
+  await page.getByRole('button', { name: 'New version' }).click()
+  await page.getByRole('button', { name: 'Issue this version' }).click()
+  await expect(page.getByText('Issued versions do not change.')).toBeVisible()
+
+  await page.goto('/sds')
+  const updates = page.getByRole('region', { name: 'SDS to revise' })
+  await expect(updates).toContainText('Formulation v1 → v2')
+  await page.screenshot({ path: info.outputPath('sds-updates.png'), fullPage: true })
+  await updates.getByRole('button', { name: 'Create drafts (1)' }).click()
+  await expect(updates.getByRole('status')).toHaveText('Drafts created: 1')
+  await page.getByRole('table').getByRole('link').first().click()
+  await expect(page.getByText('Reason for revision: Formulation P-1 v1 → v2', { exact: false })).toBeVisible()
+  // The imported text was not generated here, so it is named for checking and left as it was.
+  await expect(page.getByText('To be checked by hand', { exact: false })).toBeVisible()
+})

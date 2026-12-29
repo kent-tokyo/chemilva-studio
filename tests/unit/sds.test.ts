@@ -17,6 +17,7 @@ import { deleteRevision, InUse } from '../../src/lib/db/formulations'
 import { fromMhlwSchema, sdsReportSchema, toMhlwSchema } from '../../src/lib/engine/schema'
 import { exportBackup, parseBackup, restoreBackup } from '../../src/lib/io/backup'
 import { applyCandidates, buildCandidates, candidateKeys, changedKeys } from '../../src/lib/sds/candidates'
+import { splitKeys, staleSds } from '../../src/lib/sds/updates'
 import { concentrationOf, documentSchema, emptyDocument, targetOf } from '../../src/lib/sds/model'
 
 beforeAll(async () => {
@@ -117,5 +118,43 @@ describe('SDS document', () => {
     await restoreBackup(target, backup)
     const restored = await target.sdsRevisions.toArray()
     expect(restored.map((r) => r.document)).toEqual(expect.arrayContaining([issued!.document, draft.document]))
+  })
+})
+
+describe('SDS overtaken by a change', () => {
+  const sds = (status: 'draft' | 'issued') => ({ id: 'v', sdsId: 's', number: 1, status, productRevisionId: 'r1', issuedAt: '2026-01-02' })
+  const revision = (id: string, number: number, status = 'issued') => ({ id, itemId: 'P', number, status })
+  const assessment = (createdAt: string, done = false) => ({
+    createdAt,
+    changes: [{ legalName: 'Toluene entry' }],
+    products: [{ itemId: 'P', done, hits: [{ change: 0, route: '' }] }],
+  })
+  const run = (latest: unknown, revisions: unknown[], assessments: unknown[] = []) =>
+    staleSds([{ id: 's', itemId: 'P' }] as never, [latest] as never, revisions as never, assessments as never)
+
+  it('lists a newer issued formulation and an open list change, and nothing else', () => {
+    const one = [revision('r1', 1)]
+    expect(run(sds('issued'), one)).toEqual([])
+    expect(run(sds('issued'), [...one, revision('r2', 2, 'draft')])).toEqual([])
+    expect(run(sds('issued'), [...one, revision('r2', 2)])[0]).toMatchObject({ formulation: { from: 1, to: 2 }, targetRevisionId: 'r2' })
+    expect(run(sds('draft'), [...one, revision('r2', 2)])).toEqual([])
+    expect(run(sds('issued'), one, [assessment('2026-02-01')])[0]).toMatchObject({ regulations: ['Toluene entry'], targetRevisionId: 'r1' })
+    // Compared before the SDS was issued, or already handled.
+    expect(run(sds('issued'), one, [assessment('2026-01-01'), assessment('2026-02-01', true)])).toEqual([])
+  })
+
+  it('takes over only what was generated and not edited', () => {
+    const d = fixture()
+    const candidates = {
+      product: { id: 'other', name: 'other' },
+      composition: { complete: false, components: [] },
+      omitted: [],
+      sources: {},
+      sections: { 1: { text: 'new', references: [] } },
+    }
+    expect(splitKeys(d, candidates, []).apply).toEqual([])
+    d.composition.components = []
+    d.sections[0] = { number: 1, state: 'not_available', text: '', references: [] }
+    expect(splitKeys(d, candidates, ['product'])).toMatchObject({ apply: ['composition', 'section:1'], check: ['product'] })
   })
 })
