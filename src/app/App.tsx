@@ -42,6 +42,9 @@ const SdsNewPage = lazy(() => import('@/features/sds/SdsNewPage').then((m) => ({
 const SdsEditPage = lazy(() => import('@/features/sds/SdsEditPage').then((m) => ({ default: m.SdsEditPage })))
 const SdsPrintPage = lazy(() => import('@/features/sds/SdsPrintPage').then((m) => ({ default: m.SdsPrintPage })))
 
+const InboxPage = lazy(() => import('@/features/received/InboxPage').then((m) => ({ default: m.InboxPage })))
+const ReceivedPage = lazy(() => import('@/features/received/ReceivedPage').then((m) => ({ default: m.ReceivedPage })))
+
 const titles = {
   '/sds': 'nav.sds',
   '/ghs': 'nav.ghs',
@@ -102,7 +105,7 @@ export function App() {
 
   if (!studio) return <p className="p-6">{t('common.loading')}</p>
 
-  const page = t(titles[`/${pathname.split('/')[1]}` as keyof typeof titles] ?? 'nav.home')
+  const page = pathname.startsWith('/sds/inbox') ? t('nav.received') : t(titles[`/${pathname.split('/')[1]}` as keyof typeof titles] ?? 'nav.home')
 
   return (
     <StudioContext value={studio}>
@@ -160,6 +163,8 @@ export function App() {
                   <Route path="/products/:id/scenarios" element={<ScenariosPage />} />
                   <Route path="/masters" element={<MastersPage />} />
                   <Route path="/masters/:id" element={<MasterPage />} />
+                  <Route path="/sds/inbox" element={<InboxPage />} />
+                  <Route path="/sds/inbox/:id" element={<ReceivedPage />} />
                   <Route path="/sds" element={<SdsListPage />} />
                   <Route path="/sds/new" element={<SdsNewPage />} />
                   <Route path="/sds/:id/edit" element={<SdsEditPage />} />

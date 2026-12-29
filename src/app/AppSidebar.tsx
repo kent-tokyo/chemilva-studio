@@ -1,4 +1,4 @@
-import { Atom, Boxes, ChevronsUpDown, Database, FileText, Package, Truck, FlaskConical, FolderKanban, FolderPlus, ListChecks, Rows3, Scale, Settings } from 'lucide-react'
+import { Atom, Boxes, ChevronsUpDown, Database, FileText, Package, Truck, FlaskConical, FolderKanban, FolderPlus, Inbox, ListChecks, Rows3, Scale, Settings } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -42,6 +42,7 @@ export function AppSidebar() {
     { to: '/products', label: t('nav.products'), icon: Package },
     { to: '/masters', label: t('nav.masters'), icon: Rows3 },
     { to: '/sds', label: t('nav.sds'), icon: FileText },
+    { to: '/sds/inbox', label: t('nav.received'), icon: Inbox },
     { to: '/regulations', label: t('nav.regulations'), icon: Scale },
     { to: '/imports', label: t('nav.imports'), icon: ListChecks },
     { to: '/ghs', label: t('nav.ghs'), icon: Database },
@@ -88,7 +89,9 @@ export function AppSidebar() {
             <SidebarMenu>
               {items.map((item) => (
                 <SidebarMenuItem key={item.to}>
-                  <SidebarMenuButton asChild isActive={item.to === '/' ? pathname === '/' : pathname.startsWith(item.to)}>
+                  <SidebarMenuButton asChild isActive={
+                    item.to === '/' ? pathname === '/' : pathname.startsWith(item.to) && !(item.to === '/sds' && pathname.startsWith('/sds/inbox'))
+                  }>
                     <Link to={item.to} onClick={() => setOpenMobile(false)}>
                       <item.icon aria-hidden />
                       {item.label}

@@ -1,12 +1,12 @@
 {
  "format": "chemilva-studio-backup",
  "formatVersion": 6,
- "createdAt": "2026-12-29T14:16:26.838Z",
+ "createdAt": "2026-12-29T14:10:11.198Z",
  "appVersion": "0.5.1",
  "records": {
   "projects": [
    {
-    "id": "prj_79c6a135-8545-4960-9ccc-96cd01b78637",
+    "id": "prj_3c26469c-be92-4351-8a79-d0fedeb7a16b",
     "name": "Four",
     "createdAt": "2026-12-29T00:00:00.000Z",
     "updatedAt": "2026-12-29T00:00:00.000Z"
@@ -15,8 +15,8 @@
   "settings": [],
   "substances": [
    {
-    "id": "sub_9a9c01a7-e387-4942-be6e-c7f515318963",
-    "projectId": "prj_79c6a135-8545-4960-9ccc-96cd01b78637",
+    "id": "sub_04ba0a44-d3b7-45e6-81db-a66dd2163290",
+    "projectId": "prj_3c26469c-be92-4351-8a79-d0fedeb7a16b",
     "cas": "108-88-3",
     "name": "toluene",
     "inputText": "108-88-3",
@@ -26,8 +26,8 @@
   "suppliers": [],
   "items": [
    {
-    "id": "itm_fa2b5994-d93c-4b86-ac1d-e5b941df5c4e",
-    "projectId": "prj_79c6a135-8545-4960-9ccc-96cd01b78637",
+    "id": "itm_5c4fc65c-69a7-4f89-b46d-7d20cd26c809",
+    "projectId": "prj_3c26469c-be92-4351-8a79-d0fedeb7a16b",
     "kind": "product",
     "code": "P-1",
     "name": "Thinner",
@@ -35,19 +35,19 @@
     "archived": false,
     "createdAt": "2026-12-29T00:00:00.000Z",
     "updatedAt": "2026-12-29T00:00:00.000Z",
-    "custom": {
-     "fld_a": "洗浄"
-    },
     "names": {
-     "ja": "製品"
+     "ja": "溶剤"
+    },
+    "custom": {
+     "fld_a": "A-1"
     }
    }
   ],
   "revisions": [
    {
-    "id": "rev_c2154c4b-7c14-48aa-8956-974c5f2d4c4a",
-    "projectId": "prj_79c6a135-8545-4960-9ccc-96cd01b78637",
-    "itemId": "itm_fa2b5994-d93c-4b86-ac1d-e5b941df5c4e",
+    "id": "rev_89354efc-1e86-4d0e-9732-abfb4f5bacdc",
+    "projectId": "prj_3c26469c-be92-4351-8a79-d0fedeb7a16b",
+    "itemId": "itm_5c4fc65c-69a7-4f89-b46d-7d20cd26c809",
     "number": 1,
     "status": "issued",
     "basis": "mass_percent",
@@ -56,7 +56,7 @@
       "id": "l1",
       "component": {
        "kind": "substance",
-       "substanceId": "sub_9a9c01a7-e387-4942-be6e-c7f515318963"
+       "substanceId": "sub_04ba0a44-d3b7-45e6-81db-a66dd2163290"
       },
       "amount": {
        "type": "exact",
@@ -77,8 +77,8 @@
   "reviews": [],
   "inputs": [
    {
-    "itemId": "itm_fa2b5994-d93c-4b86-ac1d-e5b941df5c4e",
-    "projectId": "prj_79c6a135-8545-4960-9ccc-96cd01b78637",
+    "itemId": "itm_5c4fc65c-69a7-4f89-b46d-7d20cd26c809",
+    "projectId": "prj_3c26469c-be92-4351-8a79-d0fedeb7a16b",
     "complete": true,
     "state": "solid_or_liquid",
     "viscosity": "",
@@ -88,9 +88,9 @@
   ],
   "sds": [
    {
-    "id": "sds_e19f2ae3-5e0b-4ebf-9149-43eb5d9e327d",
-    "projectId": "prj_79c6a135-8545-4960-9ccc-96cd01b78637",
-    "itemId": "itm_fa2b5994-d93c-4b86-ac1d-e5b941df5c4e",
+    "id": "sds_579e3023-84d9-4597-a0c7-8adadd301f7f",
+    "projectId": "prj_3c26469c-be92-4351-8a79-d0fedeb7a16b",
+    "itemId": "itm_5c4fc65c-69a7-4f89-b46d-7d20cd26c809",
     "title": "Five",
     "createdAt": "2026-12-29T00:00:00.000Z",
     "updatedAt": "2026-12-29T00:00:00.000Z"
@@ -98,10 +98,10 @@
   ],
   "sdsRevisions": [
    {
-    "id": "sdv_481cc70e-fc7b-4dda-973a-7199903fdaff",
-    "projectId": "prj_79c6a135-8545-4960-9ccc-96cd01b78637",
-    "sdsId": "sds_e19f2ae3-5e0b-4ebf-9149-43eb5d9e327d",
-    "productRevisionId": "rev_c2154c4b-7c14-48aa-8956-974c5f2d4c4a",
+    "id": "sdv_3baff67e-27c6-4e50-b4b5-76b35610d975",
+    "projectId": "prj_3c26469c-be92-4351-8a79-d0fedeb7a16b",
+    "sdsId": "sds_579e3023-84d9-4597-a0c7-8adadd301f7f",
+    "productRevisionId": "rev_89354efc-1e86-4d0e-9732-abfb4f5bacdc",
     "number": 1,
     "status": "issued",
     "reason": "",
@@ -418,10 +418,10 @@
   "fieldDefs": [
    {
     "id": "fld_a",
-    "projectId": "prj_79c6a135-8545-4960-9ccc-96cd01b78637",
+    "projectId": "prj_3c26469c-be92-4351-8a79-d0fedeb7a16b",
     "target": "product",
     "labels": {
-     "ja": "用途"
+     "ja": "保管場所"
     },
     "order": 0
    }
@@ -446,6 +446,6 @@
  },
  "integrity": {
   "algorithm": "SHA-256",
-  "digest": "47c76111418b7ec35302ca50616dea25d214ee4e4397c4eea7bc43d419667983"
+  "digest": "75251b28efcd4cb06647c04aee1c9ef5530ec6539366aa13781555ca98b95e78"
  }
 }

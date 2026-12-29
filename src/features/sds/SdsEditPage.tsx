@@ -24,6 +24,7 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/componen
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useFormulations } from '@/features/items/useFormulations'
+import { useWide } from '@/hooks/use-wide'
 import { databases, type SdsRecord, type SdsRevision } from '@/lib/db/db'
 import { deleteSdsDraft, duplicateSds, issueSds, reviseSds, saveSdsDraft } from '@/lib/db/sds'
 import { sdsRoundtrip, sdsToMhlw, sdsValidate, type PathValue } from '@/lib/engine/client'
@@ -63,18 +64,6 @@ export function SdsEditPage() {
       choose={setChosen}
     />
   )
-}
-
-function useWide() {
-  const query = '(min-width: 1280px)'
-  const [wide, setWide] = useState(() => window.matchMedia(query).matches)
-  useEffect(() => {
-    const list = window.matchMedia(query)
-    const changed = () => setWide(list.matches)
-    list.addEventListener('change', changed)
-    return () => list.removeEventListener('change', changed)
-  }, [])
-  return wide
 }
 
 /** Holds the edited copy, saves it shortly after each change and keeps the findings current. */
@@ -134,7 +123,7 @@ function Detail({
   const navigate = useNavigate()
   const { workspace } = useStudio()
   const data = useFormulations()
-  const wide = useWide()
+  const wide = useWide(1280)
   const { draft, change, flush, report } = useDraft(revision)
   const [target, setTarget] = useState<Target>('header')
   const [tab, setTab] = useState('findings')
