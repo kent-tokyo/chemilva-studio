@@ -1,7 +1,7 @@
+import { nameOf } from '@/lib/names'
 import { Plus, Redo2, Trash2, Undo2 } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useStudio } from '@/app/context'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Field, FieldLabel } from '@/components/ui/field'
@@ -21,12 +21,10 @@ import {
   type Line,
 } from '@/lib/composition/model'
 import { parsePaste, type PasteError } from '@/lib/composition/paste'
-import type { Revision } from '@/lib/db/db'
-import { saveDraft } from '@/lib/db/formulations'
 import { componentName } from './describe'
 import type { Formulations } from './useFormulations'
 
-interface Draft {
+export interface Draft {
   basis: Basis
   lines: Line[]
 }
@@ -61,23 +59,33 @@ function Choice<T extends string>({
 }
 
 /** Edits a draft revision. Every change is saved at once; problems are shown per row. */
-export function LineEditor({ revision, data }: { revision: Revision; data: Formulations }) {
+export function LineEditor({
+  initial,
+  itemId,
+  data,
+  persist,
+}: {
+  initial: Draft
+  itemId: string
+  data: Formulations
+  persist: (basis: Basis, lines: Line[]) => Promise<void>
+}) {
   const { t } = useTranslation()
-  const { workspace } = useStudio()
   const [history, setHistory] = useState<{ past: Draft[]; now: Draft; future: Draft[] }>(() => ({
     past: [],
-    now: { basis: revision.basis, lines: revision.lines },
+    now: initial,
     future: [],
   }))
   const [pasted, setPasted] = useState('')
   const [pasteErrors, setPasteErrors] = useState<{ row: number; error: PasteError }[]>([])
   const [failed, setFailed] = useState(false)
   const lastEdit = useRef('')
+  const pasteId = useId()
   const { basis, lines } = history.now
 
   const save = (draft: Draft) => {
     setFailed(false)
-    saveDraft(workspace, revision.id, draft.basis, draft.lines, revision.note).catch(() => setFailed(true))
+    persist(draft.basis, draft.lines).catch(() => setFailed(true))
   }
 
   /** Keystrokes in one field form a single step of undo. */
@@ -109,7 +117,7 @@ export function LineEditor({ revision, data }: { revision: Revision; data: Formu
     const item = data.items.get(r.itemId)
     return r.status === 'issued' && item?.kind === 'material' && !item.archived
   })
-  const usable = materials.filter((r) => !wouldCycle(revision.itemId, r.id, data.revisions))
+  const usable = materials.filter((r) => !wouldCycle(itemId, r.id, data.revisions))
 
   const valueOf = (c: Component) =>
     c.kind === 'substance' ? `s:${c.substanceId}` : c.kind === 'material' ? `m:${c.revisionId}` : c.kind
@@ -121,7 +129,7 @@ export function LineEditor({ revision, data }: { revision: Revision; data: Formu
   const options = (current: Component): [string, string][] => {
     const list: [string, string][] = [
       ['none', t('formulation.noComponent')],
-      ...[...data.substances.values()].map((s): [string, string] => [`s:${s.id}`, `${s.name} (${s.cas})`]),
+      ...[...data.substances.values()].map((s): [string, string] => [`s:${s.id}`, `${nameOf(s)} (${s.cas})`]),
       ...usable.map((r): [string, string] => [`m:${r.id}`, componentName({ kind: 'material', revisionId: r.id }, data, t)]),
       ['undisclosed', t('formulation.undisclosed')],
     ]
@@ -205,7 +213,7 @@ export function LineEditor({ revision, data }: { revision: Revision; data: Formu
           <TableBody>
             {lines.map((line, index) => {
               const n = index + 1
-              const error = lineError(line, revision.itemId, data.revisions, substanceIds)
+              const error = lineError(line, itemId, data.revisions, substanceIds)
               const label = (key: string) => `${t(`formulation.${key}`)} ${n}`
               const { amount } = line
               return (
@@ -299,8 +307,8 @@ export function LineEditor({ revision, data }: { revision: Revision; data: Formu
         {t('formulation.addLine')}
       </Button>
       <Field className="max-w-3xl">
-        <FieldLabel htmlFor="paste-lines">{t('formulation.paste')}</FieldLabel>
-        <Textarea id="paste-lines" rows={3} value={pasted} onChange={(e) => setPasted(e.target.value)} />
+        <FieldLabel htmlFor={pasteId}>{t('formulation.paste')}</FieldLabel>
+        <Textarea id={pasteId} rows={3} value={pasted} onChange={(e) => setPasted(e.target.value)} />
         <Button variant="outline" className="!w-fit" disabled={!pasted.trim()} onClick={paste}>
           {t('formulation.addPasted')}
         </Button>

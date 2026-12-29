@@ -100,9 +100,87 @@ export interface ScreenItem {
   query: Query
 }
 
+const verdict = z.object({
+  state: z.enum(['classified', 'not_classified', 'undetermined']),
+  category: z.string().optional(),
+  reason: z.string().optional(),
+  detail: z.string().optional(),
+  at_lower: z.string().nullable().optional(),
+  at_upper: z.string().nullable().optional(),
+})
+export const classificationSchema = z.object({
+  outcomes: z.array(
+    z.object({
+      endpoint: z.string(),
+      verdict,
+      rule: z.string(),
+      cutoffs: z.array(z.string()),
+      contributions: z.array(z.object({ component_id: z.string(), category: z.string() })),
+    }),
+  ),
+  requires_testing: z.array(z.string()),
+  not_evaluated: z.array(z.string()),
+})
+export type Classification = z.infer<typeof classificationSchema>
+export type Verdict = z.infer<typeof verdict>
+
+const assessment = z.object({
+  rule_id: z.string(),
+  rule: z.object({ title: z.string(), target: z.object({ kind: z.string(), id: z.string().optional() }) }),
+  status: z.string(),
+  total: z.object({ min: z.string(), max: z.string() }),
+  threshold: z.object({ value: z.string() }),
+  reasons: z.array(z.string()),
+})
+export const mixtureReportSchema = z.object({
+  ruleset_id: z.string(),
+  as_of: z.string(),
+  assessments: z.array(assessment),
+})
+export type MixtureReport = z.infer<typeof mixtureReportSchema>
+
+/** A lookup in the user's own datasets. */
+export const ghsLookupSchema = z.object({
+  state: z.string(),
+  matches: z.array(
+    z.object({
+      dataset_id: z.string(),
+      record: z.object({
+        id: z.string(),
+        names: z.array(z.string()),
+        classifications: z.array(z.object({ endpoint: z.string(), raw: z.string(), state: z.string() })),
+      }),
+    }),
+  ),
+  conflicting_endpoints: z.array(z.string()),
+})
+export type GhsLookup = z.infer<typeof ghsLookupSchema>
+
+export const sdsReportSchema = z.object({
+  outcome: z.enum(['passed', 'needs_review', 'failed', 'not_evaluated']),
+  checks: z.array(z.object({ area: z.string(), outcome: z.string(), reasons: z.array(z.string()) })),
+  findings: z.array(
+    z.object({ area: z.string(), code: z.string(), path: z.string(), level: z.enum(['error', 'warning', 'info']), message: z.string() }),
+  ),
+})
+export type SdsReport = z.infer<typeof sdsReportSchema>
+
+const pathValue = z.object({ path: z.string(), value: z.string() })
+export const toMhlwSchema = z.object({ mhlw: z.record(z.string(), z.unknown()), not_written: z.array(pathValue) })
+export const fromMhlwSchema = z.object({
+  document: z.record(z.string(), z.unknown()),
+  assumed: z.array(z.unknown()),
+  text_only: z.array(pathValue),
+})
+
 export type EngineCall =
+  | { type: 'sdsValidate' | 'sdsRoundtrip' | 'sdsToMhlw' | 'sdsFromMhlw'; json: string }
   | { type: 'lookup'; query: Query; jurisdiction: string; asOf: string }
   | { type: 'laws' }
+  | { type: 'classify'; mixture: unknown; ruleBook: 'jis' | 'clp' }
+  | { type: 'mixture'; mixture: unknown; asOf: string }
+  | { type: 'ghsCheck'; datasets: string }
+  | { type: 'ghsLookup'; datasets: string; cas: string[]; jurisdiction: string; asOf: string }
   | { type: 'screen'; items: ScreenItem[]; laws: string[]; asOf: string }
 
 export type EngineRequest = EngineCall & { id: number }

@@ -1,3 +1,4 @@
+import { nameOf } from '@/lib/names'
 import { useTranslation } from 'react-i18next'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { formatAmount, paths, tree, type Line, type TreeNode } from '@/lib/composition/model'
@@ -42,7 +43,7 @@ export function Structure({ revision, data }: { revision: Revision; data: Formul
               <li key={key}>
                 <details>
                   <summary className="cursor-pointer">
-                    {substance ? `${substance.name} (${substance.cas})` : t('formulation.unknownPart')} ·{' '}
+                    {substance ? `${nameOf(substance)} (${substance.cas})` : t('formulation.unknownPart')} ·{' '}
                     {t('formulation.routes', { count: found.length })}
                   </summary>
                   <ol className="mt-1 grid gap-1 pl-5">

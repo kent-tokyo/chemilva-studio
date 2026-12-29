@@ -1,7 +1,11 @@
 import engine from '@kent-tokyo/chemilva/package.json'
 import type { Query } from './cas'
 import type {
+  Classification,
   EngineCall,
+  GhsLookup,
+  MixtureReport,
+  SdsReport,
   EngineResponse,
   LabelMap,
   Lookup,
@@ -71,7 +75,49 @@ export async function listLaws() {
   return { laws: data as string[], labels }
 }
 
+export type Answer<T> = { ok: true; value: T } | { ok: false; message: string }
+export interface ClassifyResult {
+  report: Classification
+  names: Record<'ja' | 'en' | 'zh-CN', Record<string, string>>
+}
+
+export async function classify(mixture: unknown, ruleBook: 'jis' | 'clp') {
+  return (await call({ type: 'classify', mixture, ruleBook })).data as Answer<ClassifyResult>
+}
+
+export async function evaluateMixture(mixture: unknown, asOf: string) {
+  const { data, labels } = await call({ type: 'mixture', mixture, asOf })
+  return { answer: data as Answer<MixtureReport>, labels }
+}
+
+export async function checkDatasets(datasets: string) {
+  return (await call({ type: 'ghsCheck', datasets })).data as Answer<true>
+}
+
+export async function ghsLookup(datasets: string, cas: string[], jurisdiction: string, asOf: string) {
+  const request = { type: 'ghsLookup', datasets, cas, jurisdiction, asOf } as const
+  return (await call(request)).data as Answer<GhsLookup[]>
+}
+
 export async function screen(items: ScreenItem[], laws: string[], asOf: string) {
   const { data, labels } = await call({ type: 'screen', items, laws, asOf })
   return { outcomes: data as ScreenOutcome[], labels }
 }
+
+export async function sdsValidate(json: string) {
+  return (await call({ type: 'sdsValidate', json })).data as Answer<SdsReport>
+}
+
+export async function sdsRoundtrip(json: string) {
+  return (await call({ type: 'sdsRoundtrip', json })).data as Answer<unknown>
+}
+
+export async function sdsToMhlw(json: string) {
+  return (await call({ type: 'sdsToMhlw', json })).data as Answer<{ mhlw: unknown; not_written: PathValue[] }>
+}
+
+export async function sdsFromMhlw(json: string) {
+  return (await call({ type: 'sdsFromMhlw', json })).data as Answer<{ document: unknown; assumed: unknown[]; text_only: PathValue[] }>
+}
+
+export type PathValue = { path: string; value: string }

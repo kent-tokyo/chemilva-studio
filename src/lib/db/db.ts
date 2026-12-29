@@ -1,5 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type { Basis, Line } from '@/lib/composition/model'
+import type { SdsDocument } from '@/lib/sds/model'
+import type { CustomValues, Names } from '@/lib/names'
 
 export type Workspace = 'real' | 'demo'
 
@@ -33,6 +35,10 @@ export interface Substance {
   /** What the user typed, kept as entered. */
   inputText: string
   createdAt: string
+  /** The name in other UI languages; `name` is the base name. */
+  names?: Names
+  /** Values of custom fields, by field id. */
+  custom?: CustomValues
 }
 
 export interface Supplier {
@@ -43,6 +49,10 @@ export interface Supplier {
   archived: boolean
   createdAt: string
   updatedAt: string
+  /** The name in other UI languages; `name` is the base name. */
+  names?: Names
+  /** Values of custom fields, by field id. */
+  custom?: CustomValues
 }
 
 export type ItemKind = 'material' | 'product'
@@ -57,6 +67,10 @@ export interface Item {
   archived: boolean
   createdAt: string
   updatedAt: string
+  /** The name in other UI languages; `name` is the base name. */
+  names?: Names
+  /** Values of custom fields, by field id. */
+  custom?: CustomValues
 }
 
 /** A draft can change; an issued revision never does. */
@@ -73,7 +87,107 @@ export interface Revision {
   issuedAt: string | null
 }
 
+/** A comparison draft of a product. It becomes a revision only when adopted. */
+export interface Scenario {
+  id: string
+  projectId: string
+  itemId: string
+  slot: 'a' | 'b'
+  baseRevisionId: string
+  basis: Basis
+  lines: Line[]
+  updatedAt: string
+}
+
+/** Published GHS facts the user imported; `json` is one dataset exactly as read. */
+export interface GhsDataset {
+  id: string
+  projectId: string
+  datasetId: string
+  jurisdiction: string
+  edition: string
+  availableFrom: string
+  availableUntil: string
+  publisher: string
+  termsUrl: string
+  json: string
+  importedAt: string
+}
+
+/** What a person confirmed about a substance, kept apart from the candidates. */
+export interface SubstanceReview {
+  id: string
+  projectId: string
+  substanceId: string
+  /** PRTR ordinance numbers the substance was confirmed to belong to. */
+  groups: string[]
+  groupSource: string
+  ghs: { datasetId: string; recordId: string; classifications: Record<string, string> } | null
+  confirmedAt: string
+}
+
+export type Answer = 'yes' | 'no' | 'unknown'
+
+/** Facts about a product that composition alone cannot tell. */
+export interface EvaluationInput {
+  itemId: string
+  projectId: string
+  complete: boolean
+  state: 'solid_or_liquid' | 'gas' | ''
+  viscosity: string
+  facts: Record<string, Answer>
+  factSource: string
+}
+
+/** One SDS of a product. Its content lives in the revisions. */
+export interface SdsRecord {
+  id: string
+  projectId: string
+  itemId: string
+  title: string
+  createdAt: string
+  updatedAt: string
+}
+
+/** A draft can change; an issued revision never does. */
+export interface SdsRevision {
+  id: string
+  projectId: string
+  sdsId: string
+  /** The product revision the candidates were taken from. */
+  productRevisionId: string
+  number: number
+  status: 'draft' | 'issued'
+  /** Why this revision was made. */
+  reason: string
+  document: SdsDocument
+  /** Candidate keys the author changed by hand. */
+  manual: string[]
+  /** A data URL, kept with the revision so an issued print does not change. */
+  logo: string
+  createdAt: string
+  issuedAt: string | null
+}
+
+export type FieldTarget = 'supplier' | 'material' | 'product' | 'substance'
+
+/** A field the user added to one master, named per language. */
+export interface FieldDef {
+  id: string
+  projectId: string
+  target: FieldTarget
+  labels: Names
+  order: number
+}
+
 export type StudioDb = Dexie & {
+  fieldDefs: EntityTable<FieldDef, 'id'>
+  sds: EntityTable<SdsRecord, 'id'>
+  sdsRevisions: EntityTable<SdsRevision, 'id'>
+  scenarios: EntityTable<Scenario, 'id'>
+  ghsDatasets: EntityTable<GhsDataset, 'id'>
+  reviews: EntityTable<SubstanceReview, 'id'>
+  inputs: EntityTable<EvaluationInput, 'itemId'>
   suppliers: EntityTable<Supplier, 'id'>
   items: EntityTable<Item, 'id'>
   revisions: EntityTable<Revision, 'id'>
@@ -93,6 +207,14 @@ export function createDb(name: string): StudioDb {
     items: 'id, projectId, &[projectId+code]',
     revisions: 'id, projectId, itemId, &[itemId+number]',
   })
+  db.version(4).stores({
+    scenarios: 'id, projectId, &[itemId+slot]',
+    ghsDatasets: 'id, projectId, &[projectId+datasetId]',
+    reviews: 'id, projectId, &[projectId+substanceId]',
+    inputs: 'itemId, projectId',
+  })
+  db.version(5).stores({ sds: 'id, projectId', sdsRevisions: 'id, projectId, sdsId, productRevisionId' })
+  db.version(6).stores({ fieldDefs: 'id, projectId' })
   return db
 }
 
@@ -102,6 +224,6 @@ export const databases: Record<Workspace, StudioDb> = {
   demo: createDb('chemilva-studio-demo'),
 }
 
-export function newId(kind: 'prj' | 'att' | 'sub' | 'sup' | 'itm' | 'rev', workspace: Workspace = 'real'): string {
+export function newId(kind: 'prj' | 'att' | 'sub' | 'sup' | 'itm' | 'rev' | 'scn' | 'ghs' | 'rvw' | 'sds' | 'sdv' | 'fld', workspace: Workspace = 'real'): string {
   return `${workspace === 'demo' ? 'demo_' : ''}${kind}_${crypto.randomUUID()}`
 }
