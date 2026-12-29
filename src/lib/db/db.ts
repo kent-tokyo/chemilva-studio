@@ -24,7 +24,18 @@ export interface Attachment {
   data: ArrayBuffer
 }
 
+export interface Substance {
+  id: string
+  projectId: string
+  cas: string
+  name: string
+  /** What the user typed, kept as entered. */
+  inputText: string
+  createdAt: string
+}
+
 export type StudioDb = Dexie & {
+  substances: EntityTable<Substance, 'id'>
   projects: EntityTable<Project, 'id'>
   settings: EntityTable<Setting, 'key'>
   attachments: EntityTable<Attachment, 'id'>
@@ -34,6 +45,7 @@ export function createDb(name: string): StudioDb {
   const db = new Dexie(name) as StudioDb
   // A new table or index needs a new version() here and a place in the backup format.
   db.version(1).stores({ projects: 'id, name, updatedAt', settings: 'key', attachments: 'id, projectId' })
+  db.version(2).stores({ substances: 'id, projectId, &[projectId+cas]' })
   return db
 }
 
@@ -43,6 +55,6 @@ export const databases: Record<Workspace, StudioDb> = {
   demo: createDb('chemilva-studio-demo'),
 }
 
-export function newId(kind: 'prj' | 'att', workspace: Workspace = 'real'): string {
+export function newId(kind: 'prj' | 'att' | 'sub', workspace: Workspace = 'real'): string {
   return `${workspace === 'demo' ? 'demo_' : ''}${kind}_${crypto.randomUUID()}`
 }

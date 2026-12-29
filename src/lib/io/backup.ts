@@ -1,8 +1,8 @@
 import { z } from 'zod'
-import { newId, type Attachment, type Project, type StudioDb } from '@/lib/db/db'
+import { newId, type Attachment, type Project, type StudioDb, type Substance } from '@/lib/db/db'
 
 export const BACKUP_FORMAT = 'chemilva-studio-backup'
-export const BACKUP_VERSION = 1
+export const BACKUP_VERSION = 2
 export const MAX_BACKUP_BYTES = 50 * 1024 * 1024
 
 export type BackupErrorCode =
@@ -27,31 +27,63 @@ const id = z.string().min(1).max(200)
 const hash = z.string().regex(/^[0-9a-f]{64}$/)
 const size = z.number().int().nonnegative()
 
-const recordsSchema = z.strictObject({
-  projects: z.array(
-    z.strictObject({ id, name: z.string().min(1).max(100), createdAt: z.iso.datetime(), updatedAt: z.iso.datetime() }),
-  ),
-  settings: z.array(z.strictObject({ key: z.string(), value: z.string() })),
-  attachments: z.array(
-    z.strictObject({ id, projectId: id, name: z.string(), mimeType: z.string(), size, sha256: hash, dataBase64: z.string() }),
-  ),
+const projectSchema = z.strictObject({
+  id,
+  name: z.string().min(1).max(100),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+})
+const settingSchema = z.strictObject({ key: z.string(), value: z.string() })
+const attachmentSchema = z.strictObject({
+  id,
+  projectId: id,
+  name: z.string(),
+  mimeType: z.string(),
+  size,
+  sha256: hash,
+  dataBase64: z.string(),
+})
+const substanceSchema = z.strictObject({
+  id,
+  projectId: id,
+  cas: z.string().min(1).max(20),
+  name: z.string().min(1).max(300),
+  inputText: z.string().max(300),
+  createdAt: z.iso.datetime(),
 })
 
-const backupSchema = z.strictObject({
+const recordsV1 = {
+  projects: z.array(projectSchema),
+  settings: z.array(settingSchema),
+  attachments: z.array(attachmentSchema),
+}
+const manifestV1 = {
+  projects: size,
+  settings: size,
+  attachments: z.array(z.strictObject({ id, name: z.string(), size, sha256: hash })),
+}
+const envelope = {
   format: z.literal(BACKUP_FORMAT),
-  formatVersion: z.literal(BACKUP_VERSION),
   createdAt: z.iso.datetime(),
   appVersion: z.string(),
-  records: recordsSchema,
-  manifest: z.strictObject({
-    projects: size,
-    settings: size,
-    attachments: z.array(z.strictObject({ id, name: z.string(), size, sha256: hash })),
-  }),
   integrity: z.strictObject({ algorithm: z.literal('SHA-256'), digest: hash }),
+}
+
+/** Format 1 was written by 0.1.0, before substances existed. */
+const backupV1 = z.strictObject({
+  ...envelope,
+  formatVersion: z.literal(1),
+  records: z.strictObject(recordsV1),
+  manifest: z.strictObject(manifestV1),
+})
+const backupV2 = z.strictObject({
+  ...envelope,
+  formatVersion: z.literal(BACKUP_VERSION),
+  records: z.strictObject({ ...recordsV1, substances: z.array(substanceSchema) }),
+  manifest: z.strictObject({ ...manifestV1, substances: size }),
 })
 
-export type Backup = z.infer<typeof backupSchema>
+export type Backup = z.infer<typeof backupV2>
 
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`
@@ -88,10 +120,11 @@ export function digestOf(backup: Omit<Backup, 'integrity'>): Promise<string> {
 
 export async function exportBackup(db: StudioDb, appVersion: string): Promise<Backup> {
   // One read transaction, so the backup is a consistent snapshot.
-  const [projects, settings, attachments] = await db.transaction(
+  const [projects, settings, attachments, substances] = await db.transaction(
     'r',
-    [db.projects, db.settings, db.attachments],
-    () => Promise.all([db.projects.toArray(), db.settings.toArray(), db.attachments.toArray()]),
+    [db.projects, db.settings, db.attachments, db.substances],
+    () =>
+      Promise.all([db.projects.toArray(), db.settings.toArray(), db.attachments.toArray(), db.substances.toArray()]),
   )
   const body: Omit<Backup, 'integrity'> = {
     format: BACKUP_FORMAT,
@@ -101,11 +134,13 @@ export async function exportBackup(db: StudioDb, appVersion: string): Promise<Ba
     records: {
       projects,
       settings,
+      substances,
       attachments: attachments.map(({ data, ...meta }) => ({ ...meta, dataBase64: toBase64(data) })),
     },
     manifest: {
       projects: projects.length,
       settings: settings.length,
+      substances: substances.length,
       attachments: attachments.map(({ id, name, size, sha256 }) => ({ id, name, size, sha256 })),
     },
   }
@@ -125,13 +160,22 @@ export async function parseBackup(text: string): Promise<Backup> {
   if (!head.success) throw new BackupError('notBackup')
   if (head.data.formatVersion > BACKUP_VERSION) throw new BackupError('futureVersion')
 
-  const parsed = backupSchema.safeParse(raw)
+  const parsed = (head.data.formatVersion === 1 ? backupV1 : backupV2).safeParse(raw)
   if (!parsed.success) throw new BackupError('invalid')
-  const backup = parsed.data
-  const { integrity, ...body } = backup
-  if ((await digestOf(body)) !== integrity.digest) throw new BackupError('integrity')
+  const { integrity, ...body } = parsed.data
+  // The digest covers the file as written, so it is checked before any upgrade.
+  if ((await digestOf(body as Omit<Backup, 'integrity'>)) !== integrity.digest) throw new BackupError('integrity')
+  const backup: Backup =
+    parsed.data.formatVersion === 1
+      ? {
+          ...parsed.data,
+          formatVersion: BACKUP_VERSION,
+          records: { ...parsed.data.records, substances: [] },
+          manifest: { ...parsed.data.manifest, substances: 0 },
+        }
+      : parsed.data
 
-  const { projects, settings, attachments } = backup.records
+  const { projects, settings, attachments, substances } = backup.records
   const projectIds = new Set(projects.map((p) => p.id))
   const listed = new Map(backup.manifest.attachments.map((a) => [a.id, a]))
   if (
@@ -140,7 +184,11 @@ export async function parseBackup(text: string): Promise<Backup> {
     backup.manifest.settings !== settings.length ||
     listed.size !== attachments.length ||
     new Set(attachments.map((a) => a.id)).size !== attachments.length ||
-    attachments.some((a) => !projectIds.has(a.projectId))
+    attachments.some((a) => !projectIds.has(a.projectId)) ||
+    backup.manifest.substances !== substances.length ||
+    substances.some((sub) => !projectIds.has(sub.projectId)) ||
+    new Set(substances.map((sub) => sub.id)).size !== substances.length ||
+    new Set(substances.map((sub) => `${sub.projectId} ${sub.cas}`)).size !== substances.length
   ) {
     throw new BackupError('invalid')
   }
@@ -185,10 +233,16 @@ export async function restoreBackup(db: StudioDb, backup: Backup): Promise<numbe
     projectId: ids.get(meta.projectId)!,
     data: fromBase64(dataBase64),
   }))
+  const substances: Substance[] = backup.records.substances.map((substance) => ({
+    ...substance,
+    id: newId('sub'),
+    projectId: ids.get(substance.projectId)!,
+  }))
   try {
-    await db.transaction('rw', db.projects, db.attachments, async () => {
+    await db.transaction('rw', db.projects, db.attachments, db.substances, async () => {
       await db.projects.bulkAdd(projects)
       await db.attachments.bulkAdd(attachments)
+      await db.substances.bulkAdd(substances)
     })
   } catch (error) {
     throw new BackupError(isQuotaError(error) ? 'quota' : 'unknown')

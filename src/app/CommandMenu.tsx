@@ -35,6 +35,9 @@ export function CommandMenu({ open, onOpenChange }: { open: boolean; onOpenChang
           <CommandEmpty>{t('command.empty')}</CommandEmpty>
           <CommandGroup heading={t('command.pages')}>
             <CommandItem onSelect={run(() => navigate('/'))}>{t('nav.home')}</CommandItem>
+            <CommandItem onSelect={run(() => navigate('/substances'))}>{t('nav.substances')}</CommandItem>
+            <CommandItem onSelect={run(() => navigate('/regulations'))}>{t('nav.regulations')}</CommandItem>
+            <CommandItem onSelect={run(() => navigate('/imports'))}>{t('nav.imports')}</CommandItem>
             <CommandItem onSelect={run(() => navigate('/settings'))}>{t('nav.settings')}</CommandItem>
           </CommandGroup>
           <CommandGroup heading={t('command.actions')}>

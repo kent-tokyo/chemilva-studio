@@ -1,4 +1,6 @@
 import 'fake-indexeddb/auto'
+import { readFileSync } from 'node:fs'
+import Dexie from 'dexie'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDb, type StudioDb } from '../../src/lib/db/db'
 import { BackupError, digestOf, exportBackup, parseBackup, restoreBackup, sha256, type Backup } from '../../src/lib/io/backup'
@@ -11,6 +13,7 @@ const snapshot = async (db: StudioDb) => ({
   projects: await db.projects.toArray(),
   settings: await db.settings.toArray(),
   attachments: await db.attachments.toArray(),
+  substances: await db.substances.toArray(),
 })
 
 beforeEach(async () => {
@@ -43,6 +46,34 @@ async function resigned(change: (backup: Backup) => void) {
 }
 
 describe('backup', () => {
+  it('restores substances with their project', async () => {
+    await source.substances.add({ id: 'sub_a', projectId: 'prj_a', cas: '71-43-2', name: 'Benzene', inputText: '７１－４３－２', createdAt: '2026-12-29T00:00:00.000Z' })
+    await restoreBackup(target, await parseBackup(await exported()))
+    const [substance] = await target.substances.toArray()
+    const restored = (await target.projects.toArray()).find((p) => p.name === '溶剤')!
+    expect(substance).toMatchObject({ cas: '71-43-2', inputText: '７１－４３－２', projectId: restored.id })
+    expect(substance!.id).not.toBe('sub_a')
+  })
+
+  it('reads a backup written by 0.1.0', async () => {
+    const backup = await parseBackup(readFileSync('tests/fixtures/backup-v1.json', 'utf8'))
+    expect(backup.records.substances).toEqual([])
+    expect(await restoreBackup(target, backup)).toBe(1)
+    expect((await target.projects.toArray()).map((p) => p.name).sort()).toEqual(['Made by 0.1.0', 'keep'])
+    expect(await target.attachments.count()).toBe(1)
+  })
+
+  it('upgrades a database made by 0.1.0 in place', async () => {
+    const name = `upgrade-${n}`
+    const old = new Dexie(name)
+    old.version(1).stores({ projects: 'id, name, updatedAt', settings: 'key', attachments: 'id, projectId' })
+    await old.table('projects').add({ id: 'prj_old', name: 'Old', createdAt: '2026-12-29T00:00:00.000Z', updatedAt: '2026-12-29T00:00:00.000Z' })
+    old.close()
+    const upgraded = createDb(name)
+    expect(await upgraded.projects.count()).toBe(1)
+    expect(await upgraded.substances.count()).toBe(0)
+  })
+
   it('restores records and attachments under new IDs', async () => {
     const backup = await parseBackup(await exported())
     expect(await restoreBackup(target, backup)).toBe(1)
@@ -61,7 +92,7 @@ describe('backup', () => {
     const good = await exported()
     expect(await code(parseBackup(good.slice(0, -20)))).toBe('notJson')
     expect(await code(parseBackup('{"hello":1}'))).toBe('notBackup')
-    expect(await code(parseBackup(JSON.stringify({ ...JSON.parse(good), formatVersion: 2 })))).toBe('futureVersion')
+    expect(await code(parseBackup(JSON.stringify({ ...JSON.parse(good), formatVersion: 3 })))).toBe('futureVersion')
     expect(await code(parseBackup(good.replace('溶剤', '改変')))).toBe('integrity')
     expect(await code(parseBackup(await resigned((b) => { b.records.attachments[0]!.dataBase64 = btoa('other') })))).toBe('integrity')
     expect(await code(parseBackup(await resigned((b) => { b.records.attachments[0]!.projectId = 'prj_missing' })))).toBe('invalid')
