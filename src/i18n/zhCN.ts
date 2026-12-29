@@ -307,7 +307,7 @@ export const zhCN: Dictionary = {
     checkedOn: '确认日期',
     record: '记录',
     withdraw: '撤销',
-    total: '产品中合计（+? 含未知部分）',
+    total: '产品中合计',
     importList: '导入客户或本公司清单',
     customer: '客户',
     listName: '清单名称',

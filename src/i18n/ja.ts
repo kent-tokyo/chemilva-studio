@@ -307,7 +307,7 @@ export const ja: Dictionary = {
     checkedOn: '確認日',
     record: '記録する',
     withdraw: '取り消す',
-    total: '製品中の合計（+? は不明分あり）',
+    total: '製品中の合計',
     importList: '顧客・自社リストを取り込む',
     customer: '顧客',
     listName: 'リスト名',

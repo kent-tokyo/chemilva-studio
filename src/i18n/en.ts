@@ -305,7 +305,7 @@ export const en = {
     checkedOn: 'Checked on',
     record: 'Record',
     withdraw: 'Withdraw',
-    total: 'Total in product (+? may hold more)',
+    total: 'Total in product',
     importList: 'Import a customer or in-house list',
     customer: 'Customer',
     listName: 'List name',
