@@ -1,4 +1,4 @@
-import { Atom, Boxes, ChevronsUpDown, Database, FileText, Package, Truck, FlaskConical, FolderKanban, FolderPlus, Inbox, Tag, ListChecks, Scale, Settings } from 'lucide-react'
+import { Atom, Boxes, ChevronsUpDown, Database, FileText, Package, Truck, FlaskConical, FolderKanban, FolderPlus, Inbox, Tag, ListChecks, Rows3, Scale, Settings } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -19,8 +19,12 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
   useSidebar,
 } from '@/components/ui/sidebar'
+import { useMasterList } from '@/features/masters/useMasters'
 import { selectProject } from '@/lib/db/repo'
 import { useStudio } from './context'
 
@@ -29,12 +33,14 @@ export function AppSidebar() {
   const { pathname } = useLocation()
   const { setOpenMobile } = useSidebar()
   const { workspace, projects, active, createProject, renameProject } = useStudio()
+  const masters = useMasterList()
   const items = [
     { to: '/', label: t('nav.home'), icon: FolderKanban },
     { to: '/substances', label: t('nav.substances'), icon: Atom },
     { to: '/suppliers', label: t('nav.suppliers'), icon: Truck },
     { to: '/materials', label: t('nav.materials'), icon: Boxes },
     { to: '/products', label: t('nav.products'), icon: Package },
+    { to: '/masters', label: t('nav.masters'), icon: Rows3 },
     { to: '/sds', label: t('nav.sds'), icon: FileText },
     { to: '/sds/inbox', label: t('nav.received'), icon: Inbox },
     { to: '/labels', label: t('nav.labels'), icon: Tag },
@@ -92,6 +98,19 @@ export function AppSidebar() {
                       {item.label}
                     </Link>
                   </SidebarMenuButton>
+                  {item.to === '/masters' && masters.length > 0 && (
+                    <SidebarMenuSub>
+                      {masters.map((master) => (
+                        <SidebarMenuSubItem key={master.id}>
+                          <SidebarMenuSubButton asChild isActive={pathname === `/masters/${master.id}`}>
+                            <Link to={`/masters/${master.id}`} onClick={() => setOpenMobile(false)}>
+                              <span className="truncate">{master.name}</span>
+                            </Link>
+                          </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                      ))}
+                    </SidebarMenuSub>
+                  )}
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>

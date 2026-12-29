@@ -58,7 +58,7 @@ describe('backup', () => {
 
   it('reads a backup written by 0.2.0', async () => {
     const parsed = await parseBackup(readFileSync('tests/fixtures/backup-v2.json', 'utf8'))
-    expect(parsed.formatVersion).toBe(8)
+    expect(parsed.formatVersion).toBe(9)
     await restoreBackup(target, parsed)
     expect((await target.substances.toArray()).map((x) => x.cas)).toEqual(['108-88-3'])
     expect(await target.revisions.count()).toBe(0)
@@ -99,7 +99,35 @@ describe('backup', () => {
   it('reads a backup written by 0.6.0', async () => {
     const parsed = await parseBackup(readFileSync('tests/fixtures/backup-v7.json', 'utf8'))
     await restoreBackup(target, parsed)
-    expect(await target.received.count()).toBe(1)
+    const [received] = await target.received.toArray()
+    expect((await target.attachments.get(received!.attachmentId))!.name).toBe('sds.txt')
+    expect(await target.customMasters.count()).toBe(0)
+  })
+
+  it('keeps custom masters, their records and the choices on items', async () => {
+    const at = '2026-12-01T00:00:00.000Z'
+    const base = { projectId: 'prj_a', archived: false, createdAt: at, updatedAt: at }
+    await source.items.add({ ...base, id: 'itm_p', kind: 'product', code: 'P', name: 'P', supplierId: null })
+    const field = { id: 'fld_1', name: '責任者', type: 'text' as const, hidden: true }
+    await source.customMasters.add({ ...base, id: 'mst_a', name: '部門', targets: ['product'], fields: [field] })
+    await source.customRecords.add({ ...base, id: 'mrc_a', masterId: 'mst_a', code: 'D1', name: '開発部', values: { fld_1: '架空' } })
+    await source.itemLinks.add({ projectId: 'prj_a', itemId: 'itm_p', masterId: 'mst_a', recordId: 'mrc_a' })
+    await restoreBackup(target, await parseBackup(await exported()))
+    const [[master], [record], [link], [item]] = await Promise.all([
+      target.customMasters.toArray(), target.customRecords.toArray(), target.itemLinks.toArray(), target.items.toArray(),
+    ])
+    expect(master!.id).not.toBe('mst_a')
+    expect(master!.fields).toEqual([field])
+    expect(record).toMatchObject({ masterId: master!.id, projectId: master!.projectId, values: { fld_1: '架空' } })
+    expect(link).toEqual({ projectId: master!.projectId, itemId: item!.id, masterId: master!.id, recordId: record!.id })
+
+    expect(await code(parseBackup(await resigned((b) => { b.records.itemLinks[0]!.recordId = 'mrc_missing' })))).toBe('invalid')
+    expect(await code(parseBackup(await resigned((b) => { b.records.customRecords[0]!.values = { fld_other: 'x' } })))).toBe('invalid')
+  })
+
+  it('reads a backup written by 0.6.1', async () => {
+    await restoreBackup(target, await parseBackup(readFileSync('tests/fixtures/backup-v8.json', 'utf8')))
+    expect(await target.customMasters.count()).toBe(1)
     expect(await target.labels.count()).toBe(0)
   })
 
@@ -170,7 +198,7 @@ describe('backup', () => {
     const good = await exported()
     expect(await code(parseBackup(good.slice(0, -20)))).toBe('notJson')
     expect(await code(parseBackup('{"hello":1}'))).toBe('notBackup')
-    expect(await code(parseBackup(JSON.stringify({ ...JSON.parse(good), formatVersion: 9 })))).toBe('futureVersion')
+    expect(await code(parseBackup(JSON.stringify({ ...JSON.parse(good), formatVersion: 10 })))).toBe('futureVersion')
     expect(await code(parseBackup(good.replace('溶剤', '改変')))).toBe('integrity')
     expect(await code(parseBackup(await resigned((b) => { b.records.attachments[0]!.dataBase64 = btoa('other') })))).toBe('integrity')
     expect(await code(parseBackup(await resigned((b) => { b.records.attachments[0]!.projectId = 'prj_missing' })))).toBe('invalid')

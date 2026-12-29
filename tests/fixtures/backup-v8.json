@@ -1,0 +1,75 @@
+{
+ "format": "chemilva-studio-backup",
+ "formatVersion": 8,
+ "createdAt": "2026-12-29T14:48:23.984Z",
+ "appVersion": "0.6.1",
+ "records": {
+  "projects": [
+   {
+    "id": "prj_f4e1ee19-5515-4585-9d6b-428e7131da90",
+    "name": "Fixture 0.6.1",
+    "createdAt": "2026-12-29T14:48:23.971Z",
+    "updatedAt": "2026-12-29T14:48:23.971Z"
+   }
+  ],
+  "settings": [
+   {
+    "key": "activeProjectId",
+    "value": "prj_f4e1ee19-5515-4585-9d6b-428e7131da90"
+   }
+  ],
+  "substances": [],
+  "suppliers": [],
+  "items": [],
+  "revisions": [],
+  "scenarios": [],
+  "ghsDatasets": [],
+  "reviews": [],
+  "inputs": [],
+  "sds": [],
+  "sdsRevisions": [],
+  "fieldDefs": [],
+  "received": [],
+  "customMasters": [
+   {
+    "id": "mst_a",
+    "projectId": "prj_f4e1ee19-5515-4585-9d6b-428e7131da90",
+    "name": "Departments",
+    "targets": [
+     "product"
+    ],
+    "fields": [],
+    "archived": false,
+    "createdAt": "2026-12-01T00:00:00.000Z",
+    "updatedAt": "2026-12-01T00:00:00.000Z"
+   }
+  ],
+  "customRecords": [],
+  "itemLinks": [],
+  "attachments": []
+ },
+ "manifest": {
+  "projects": 1,
+  "settings": 1,
+  "substances": 0,
+  "suppliers": 0,
+  "items": 0,
+  "revisions": 0,
+  "scenarios": 0,
+  "ghsDatasets": 0,
+  "reviews": 0,
+  "inputs": 0,
+  "sds": 0,
+  "sdsRevisions": 0,
+  "fieldDefs": 0,
+  "received": 0,
+  "customMasters": 1,
+  "customRecords": 0,
+  "itemLinks": 0,
+  "attachments": []
+ },
+ "integrity": {
+  "algorithm": "SHA-256",
+  "digest": "cae7969f0f7ec9af8b0d2359915a195a22d3f0344e33fae4fa36fb2c3fd76854"
+ }
+}
