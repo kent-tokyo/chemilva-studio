@@ -1,4 +1,4 @@
-import { Atom, Boxes, ChevronsUpDown, Database, FileText, Package, Truck, FlaskConical, FolderKanban, FolderPlus, Inbox, ListChecks, Rows3, Scale, Settings } from 'lucide-react'
+import { Atom, Boxes, ChevronsUpDown, Database, FileText, Package, Truck, FlaskConical, FolderKanban, FolderPlus, Inbox, Tag, ListChecks, Rows3, Scale, Settings } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -43,6 +43,7 @@ export function AppSidebar() {
     { to: '/masters', label: t('nav.masters'), icon: Rows3 },
     { to: '/sds', label: t('nav.sds'), icon: FileText },
     { to: '/sds/inbox', label: t('nav.received'), icon: Inbox },
+    { to: '/labels', label: t('nav.labels'), icon: Tag },
     { to: '/regulations', label: t('nav.regulations'), icon: Scale },
     { to: '/imports', label: t('nav.imports'), icon: ListChecks },
     { to: '/ghs', label: t('nav.ghs'), icon: Database },

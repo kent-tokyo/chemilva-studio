@@ -1,3 +1,4 @@
+import type { LabelElement, Paper } from '@/lib/label/model'
 import Dexie, { type EntityTable, type Table } from 'dexie'
 import type { Basis, Line } from '@/lib/composition/model'
 import type { Row } from '@/lib/received/model'
@@ -142,6 +143,28 @@ export interface EvaluationInput {
 }
 
 /** One SDS of a product. Its content lives in the revisions. */
+/** A label bound to one version of an SDS. A revised SDS never rewrites it. */
+export interface LabelRecord {
+  id: string
+  projectId: string
+  sdsRevisionId: string
+  name: string
+  paper: Paper
+  elements: LabelElement[]
+  /** Data URL of the company logo, or ''. */
+  logo: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface LabelTemplate {
+  id: string
+  projectId: string
+  name: string
+  paper: Paper
+  elements: LabelElement[]
+}
+
 export interface SdsRecord {
   id: string
   projectId: string
@@ -256,6 +279,8 @@ export type StudioDb = Dexie & {
   customRecords: EntityTable<CustomRecord, 'id'>
   itemLinks: Table<ItemLink, [string, string]>
   received: EntityTable<ReceivedDoc, 'id'>
+  labels: EntityTable<LabelRecord, 'id'>
+  labelTemplates: EntityTable<LabelTemplate, 'id'>
   fieldDefs: EntityTable<FieldDef, 'id'>
   sds: EntityTable<SdsRecord, 'id'>
   sdsRevisions: EntityTable<SdsRevision, 'id'>
@@ -296,6 +321,7 @@ export function createDb(name: string): StudioDb {
     customRecords: 'id, projectId, masterId, &[masterId+code]',
     itemLinks: '[itemId+masterId], itemId, projectId',
   })
+  db.version(9).stores({ labels: 'id, projectId, sdsRevisionId', labelTemplates: 'id, projectId' })
   return db
 }
 
@@ -305,6 +331,6 @@ export const databases: Record<Workspace, StudioDb> = {
   demo: createDb('chemilva-studio-demo'),
 }
 
-export function newId(kind: 'prj' | 'att' | 'sub' | 'sup' | 'itm' | 'rev' | 'scn' | 'ghs' | 'rvw' | 'sds' | 'sdv' | 'fld' | 'rcv' | 'mst' | 'mrc', workspace: Workspace = 'real'): string {
+export function newId(kind: 'prj' | 'att' | 'sub' | 'sup' | 'itm' | 'rev' | 'scn' | 'ghs' | 'rvw' | 'sds' | 'sdv' | 'fld' | 'rcv' | 'mst' | 'mrc' | 'lbl' | 'tpl', workspace: Workspace = 'real'): string {
   return `${workspace === 'demo' ? 'demo_' : ''}${kind}_${crypto.randomUUID()}`
 }

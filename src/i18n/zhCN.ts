@@ -1,7 +1,7 @@
 import type { Dictionary } from './en'
 
 export const zhCN: Dictionary = {
-  nav: { masters: '自定义主数据', suppliers: '供应商', materials: '原料', products: '产品', ghs: 'GHS数据', sds: "SDS", received: "收到的资料", substances: '物质', regulations: '法规检索', imports: '批量核对', home: '项目', settings: '设置', menu: '菜单', project: '当前项目', noProject: '无项目' },
+  nav: { masters: '自定义主数据', suppliers: '供应商', materials: '原料', products: '产品', ghs: 'GHS数据', sds: "SDS", received: "收到的资料", labels: "标签", substances: '物质', regulations: '法规检索', imports: '批量核对', home: '项目', settings: '设置', menu: '菜单', project: '当前项目', noProject: '无项目' },
   common: { close: '关闭', cancel: '取消', retry: '重试', loading: '加载中…' },
   a11y: { sidebar: '侧边栏', sidebarDescription: '应用菜单', toggleSidebar: '展开或收起侧边栏', breadcrumb: '当前位置' },
   save: { saving: '正在保存…', saved: '已保存', error: '保存失败' },
@@ -250,6 +250,7 @@ export const zhCN: Dictionary = {
     error_missingColumn: '缺少此列。', error_unknownColumn: '此主数据没有该字段。', error_duplicateColumn: '此列出现了两次。',
     error_codeRequired: '请输入代码。', error_nameRequired: '请输入名称。', error_duplicateCode: '此代码在文件中出现了两次。',
   },
+  labels: { new: "新建标签", needSds: "请先创建SDS。", sdsVersion: "SDS版本", version: "第{{number}}版", issued: "已发行", draft: "草稿", paper: "标签尺寸", custom: "自定义尺寸", template: "模板：{{name}}（{{w}} × {{h}} mm）", width: "宽 (mm)", height: "高 (mm)", create: "创建", name: "名称", size: "尺寸", updated: "更新日期", notFound: "未找到该标签。返回列表。", stamp: "未确认草稿", undo: "撤销", print: "打印／PDF", newer: "SDS有更新的发行版（第{{number}}版）。本标签不会改动。", makeUpdated: "创建更新副本", productMoved: "产品已有比本SDS依据版本更新的发行版。", noClassification: "SDS中没有结构化分类。请自行录入信号词、象形图和说明并核对。", parts: "部件", add: "添加部件", logo: "公司标志（PNG或JPEG，最大200KB）", logoRefused: "标志须为PNG或JPEG，最大200KB。", templateName: "模板名称", saveTemplate: "保存为模板", delete: "删除标签", deleteConfirm: "删除此标签？", preview: "标签预览", zoom: "缩放", keys: "拖动，或用Tab选中部件后用方向键移动（按Shift为5mm）。Delete删除，Ctrl/⌘+Z撤销。", handle: "{{part}}（{{x}}, {{y}} mm）", warnings: "检查结果", noWarnings: "未发现版面问题。不检查法规充分性。", warn_outside: "{{part}}超出标签。", warn_cut: "{{part}}的文字超出框。", warn_differs: "{{part}}与SDS不一致。", warn_codeTooSmall: "{{part}}小于10mm，可能无法扫描。", warn_badCode: "{{part}}仅支持ASCII字符。", warn_overlap: "{{part}}与{{other}}重叠。", warn_missing: "SDS中的{{part}}未出现在标签上。", properties: "属性", choosePart: "请选择部件。", x: "左 (mm)", y: "上 (mm)", w: "宽 (mm)", h: "高 (mm)", align_left: "左对齐", align_center: "水平居中", align_right: "右对齐", align_top: "顶对齐", align_middle: "垂直居中", align_bottom: "底对齐", locked: "锁定", text: "文字", codeContent: "编码内容（扫描结果）", useSds: "恢复SDS值", fromSds: "SDS值：{{value}}", removePart: "删除部件", back: "返回标签", layout: "输出方式", single: "单张（{{w}} × {{h}} mm）", sheet: "A4拼版", marginX: "左边距 (mm)", marginY: "上边距 (mm)", pitchX: "横向间距 (mm)", pitchY: "纵向间距 (mm)", start: "起始位置", count: "数量", doesNotFit: "按此设置无法在A4上排版。", fits: "横{{columns}}×纵{{rows}}，共{{pages}}页。", printNow: "打印或保存PDF", printHelp: "请按100%（不缩放）、无页眉页脚打印。", kind_product: "产品名称", kind_signal: "信号词", kind_pictograms: "象形图", kind_hazard: "危险性说明", kind_precaution: "防范说明", kind_company: "公司信息", kind_text: "自定义文字", kind_logo: "标志", kind_qr: "二维码", kind_barcode: "条形码" },
   sample: { banner: '当前显示的是示例数据，与您自己的项目分开保存。', leave: '退出示例', name: '示例：溶剂混合物核查' },
   settings: {
     title: '设置', language: '显示语言', languageHelp: '仅更改界面语言，不影响文档语言或适用法域。',

@@ -58,7 +58,7 @@ describe('backup', () => {
 
   it('reads a backup written by 0.2.0', async () => {
     const parsed = await parseBackup(readFileSync('tests/fixtures/backup-v2.json', 'utf8'))
-    expect(parsed.formatVersion).toBe(8)
+    expect(parsed.formatVersion).toBe(9)
     await restoreBackup(target, parsed)
     expect((await target.substances.toArray()).map((x) => x.cas)).toEqual(['108-88-3'])
     expect(await target.revisions.count()).toBe(0)
@@ -123,6 +123,12 @@ describe('backup', () => {
 
     expect(await code(parseBackup(await resigned((b) => { b.records.itemLinks[0]!.recordId = 'mrc_missing' })))).toBe('invalid')
     expect(await code(parseBackup(await resigned((b) => { b.records.customRecords[0]!.values = { fld_other: 'x' } })))).toBe('invalid')
+  })
+
+  it('reads a backup written by 0.6.1', async () => {
+    await restoreBackup(target, await parseBackup(readFileSync('tests/fixtures/backup-v8.json', 'utf8')))
+    expect(await target.customMasters.count()).toBe(1)
+    expect(await target.labels.count()).toBe(0)
   })
 
   it('reads a backup written by 0.5.1', async () => {
@@ -192,7 +198,7 @@ describe('backup', () => {
     const good = await exported()
     expect(await code(parseBackup(good.slice(0, -20)))).toBe('notJson')
     expect(await code(parseBackup('{"hello":1}'))).toBe('notBackup')
-    expect(await code(parseBackup(JSON.stringify({ ...JSON.parse(good), formatVersion: 9 })))).toBe('futureVersion')
+    expect(await code(parseBackup(JSON.stringify({ ...JSON.parse(good), formatVersion: 10 })))).toBe('futureVersion')
     expect(await code(parseBackup(good.replace('溶剤', '改変')))).toBe('integrity')
     expect(await code(parseBackup(await resigned((b) => { b.records.attachments[0]!.dataBase64 = btoa('other') })))).toBe('integrity')
     expect(await code(parseBackup(await resigned((b) => { b.records.attachments[0]!.projectId = 'prj_missing' })))).toBe('invalid')
