@@ -1,0 +1,92 @@
+{
+ "format": "chemilva-studio-backup",
+ "formatVersion": 7,
+ "createdAt": "2026-12-29T14:36:49.986Z",
+ "appVersion": "0.6.0",
+ "records": {
+  "projects": [
+   {
+    "id": "prj_f00feca1-1685-48b4-ab8e-a5391c40330c",
+    "name": "Fixture 0.6.0",
+    "createdAt": "2026-12-29T14:36:49.971Z",
+    "updatedAt": "2026-12-29T14:36:49.971Z"
+   }
+  ],
+  "settings": [
+   {
+    "key": "activeProjectId",
+    "value": "prj_f00feca1-1685-48b4-ab8e-a5391c40330c"
+   }
+  ],
+  "substances": [],
+  "suppliers": [],
+  "items": [],
+  "revisions": [],
+  "scenarios": [],
+  "ghsDatasets": [],
+  "reviews": [],
+  "inputs": [],
+  "sds": [],
+  "sdsRevisions": [],
+  "fieldDefs": [],
+  "received": [
+   {
+    "projectId": "prj_f00feca1-1685-48b4-ab8e-a5391c40330c",
+    "kind": "ingredients",
+    "supplierId": null,
+    "productCode": "S-1",
+    "productName": "Synthetic",
+    "issuedOn": "",
+    "receivedOn": "2026-01-01",
+    "reviewBy": "",
+    "lines": [],
+    "id": "rcv_709f2009-40c7-4756-aa32-b862abeb468d",
+    "attachmentId": "att_5162cea7-c518-4d96-9255-92abdef8dd15",
+    "rows": [],
+    "confirmedAt": null,
+    "materialId": null,
+    "adoptedRevisionId": null,
+    "createdAt": "2026-12-29T14:36:49.984Z"
+   }
+  ],
+  "attachments": [
+   {
+    "id": "att_5162cea7-c518-4d96-9255-92abdef8dd15",
+    "projectId": "prj_f00feca1-1685-48b4-ab8e-a5391c40330c",
+    "name": "a.pdf",
+    "mimeType": "application/pdf",
+    "size": 9,
+    "sha256": "b3cc0475bb78a5026098858e9889acf666d31062d513d303314eca31d36e72f2",
+    "dataBase64": "c3ludGhldGlj"
+   }
+  ]
+ },
+ "manifest": {
+  "projects": 1,
+  "settings": 1,
+  "substances": 0,
+  "suppliers": 0,
+  "items": 0,
+  "revisions": 0,
+  "scenarios": 0,
+  "ghsDatasets": 0,
+  "reviews": 0,
+  "inputs": 0,
+  "sds": 0,
+  "sdsRevisions": 0,
+  "fieldDefs": 0,
+  "received": 1,
+  "attachments": [
+   {
+    "id": "att_5162cea7-c518-4d96-9255-92abdef8dd15",
+    "name": "a.pdf",
+    "size": 9,
+    "sha256": "b3cc0475bb78a5026098858e9889acf666d31062d513d303314eca31d36e72f2"
+   }
+  ]
+ },
+ "integrity": {
+  "algorithm": "SHA-256",
+  "digest": "4d78c4382ea1d1d20b272a5dc51379f7f39cdf057bf93053c36f024189f03c34"
+ }
+}

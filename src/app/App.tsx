@@ -42,7 +42,12 @@ const SdsPrintPage = lazy(() => import('@/features/sds/SdsPrintPage').then((m) =
 const InboxPage = lazy(() => import('@/features/received/InboxPage').then((m) => ({ default: m.InboxPage })))
 const ReceivedPage = lazy(() => import('@/features/received/ReceivedPage').then((m) => ({ default: m.ReceivedPage })))
 
+const LabelsPage = lazy(() => import('@/features/labels/LabelsPage').then((m) => ({ default: m.LabelsPage })))
+const LabelPage = lazy(() => import('@/features/labels/LabelPage').then((m) => ({ default: m.LabelPage })))
+const LabelPrintPage = lazy(() => import('@/features/labels/LabelPrintPage').then((m) => ({ default: m.LabelPrintPage })))
+
 const titles = {
+  '/labels': 'nav.labels',
   '/sds': 'nav.sds',
   '/ghs': 'nav.ghs',
   '/suppliers': 'nav.suppliers',
@@ -163,6 +168,9 @@ export function App() {
                   <Route path="/sds/new" element={<SdsNewPage />} />
                   <Route path="/sds/:id/edit" element={<SdsEditPage />} />
                   <Route path="/sds/:id/print/:revisionId" element={<SdsPrintPage />} />
+                  <Route path="/labels" element={<LabelsPage />} />
+                  <Route path="/labels/:id" element={<LabelPage />} />
+                  <Route path="/labels/:id/print" element={<LabelPrintPage />} />
                   <Route path="/ghs" element={<GhsPage />} />
                   <Route path="/regulations" element={<RegulationsPage />} />
                   <Route path="/imports" element={<ImportsPage />} />

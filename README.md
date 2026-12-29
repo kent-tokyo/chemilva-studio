@@ -4,7 +4,7 @@
 
 A browser app for chemical product safety work, built on the [Chemilva](https://github.com/kent-tokyo/chemilva) engine. Data stays in your browser. It does not certify legal compliance.
 
-Version 0.6.0: received SDS and ingredient tables (PDF, DOCX, XLSX, SDS JSON) with the original kept, confirmation against it, comparison with the earlier version and adoption into a material draft; custom fields and names per language on suppliers, materials, products and substances; SDS drafts with 16 sections from an issued product version, consistency checks, JSON and MHLW exchange formats, A4 print to PDF, comparison of up to two plans against a product version, GHS classification support from your own datasets, and substance search, checks against Japanese regulation lists, batch checks, and versioned suppliers, materials and products. Composition totals are not available until the engine can expand formulations (chemilva#40). Labels and later functions come in later phases ([plan](docs/plan.md), Japanese).
+Version 0.7.0: GHS labels from an SDS version (layout in mm, SVG, PDF, A4 sheets, QR and barcode); received SDS and ingredient tables (PDF, DOCX, XLSX, SDS JSON) with the original kept, confirmation against it, comparison with the earlier version and adoption into a material draft; custom fields and names per language on suppliers, materials, products and substances; SDS drafts with 16 sections from an issued product version, consistency checks, JSON and MHLW exchange formats, A4 print to PDF, comparison of up to two plans against a product version, GHS classification support from your own datasets, and substance search, checks against Japanese regulation lists, batch checks, and versioned suppliers, materials and products. Composition totals are not available until the engine can expand formulations (chemilva#40). Later functions come in later phases ([plan](docs/plan.md), Japanese).
 
 ## Run it
 
@@ -44,6 +44,8 @@ npm run test:e2e
 **Compare**: on a product with an issued version, **Compare formulations** starts plan A or B. Import GHS data under **GHS data**, confirm a record for each substance, then adopt a plan as a new version. Products that contain materials are not evaluated yet.
 
 **Received documents**: register a file from a supplier. Take over the lines found with a CAS number (or type them for a scanned page), press **I checked these against the original**, choose the differences from the earlier version and adopt them into a draft of the material. Files are read in the browser and sent nowhere. PDF and DOCX originals are shown by [fumi](https://github.com/kent-tokyo/fumi).
+
+**Labels**: under **Labels**, pick an SDS version and a size. Drag the parts or move them with the arrow keys, fix what **Checks** reports, then download the SVG or **Print / PDF** (one label or an A4 sheet). A revised SDS never changes an existing label.
 
 **SDS**: under **SDS → New SDS**, pick an issued product version, jurisdiction and language. Fill each section, add sources, and fix what **Checks** reports; then **Issue this version**. **Print / save as PDF** uses the browser print window (page numbers need Chrome or Edge 131+). Studio checks consistency only, not legal compliance.
 
