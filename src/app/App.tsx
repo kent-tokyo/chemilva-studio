@@ -31,6 +31,9 @@ const SuppliersPage = lazy(() => import('@/features/suppliers/SuppliersPage').th
 const ItemsPage = lazy(() => import('@/features/items/ItemsPage').then((m) => ({ default: m.ItemsPage })))
 const ItemPage = lazy(() => import('@/features/items/ItemPage').then((m) => ({ default: m.ItemPage })))
 
+const MastersPage = lazy(() => import('@/features/masters/MastersPage').then((m) => ({ default: m.MastersPage })))
+const MasterPage = lazy(() => import('@/features/masters/MasterPage').then((m) => ({ default: m.MasterPage })))
+
 const ScenariosPage = lazy(() => import('@/features/scenarios/ScenariosPage').then((m) => ({ default: m.ScenariosPage })))
 const GhsPage = lazy(() => import('@/features/scenarios/GhsPage').then((m) => ({ default: m.GhsPage })))
 
@@ -44,6 +47,7 @@ const titles = {
   '/ghs': 'nav.ghs',
   '/suppliers': 'nav.suppliers',
   '/materials': 'nav.materials',
+  '/masters': 'nav.masters',
   '/products': 'nav.products',
   '/substances': 'nav.substances',
   '/regulations': 'nav.regulations',
@@ -154,6 +158,8 @@ export function App() {
                   <Route path="/products" element={<ItemsPage kind="product" />} />
                   <Route path="/products/:id" element={<ItemPage kind="product" />} />
                   <Route path="/products/:id/scenarios" element={<ScenariosPage />} />
+                  <Route path="/masters" element={<MastersPage />} />
+                  <Route path="/masters/:id" element={<MasterPage />} />
                   <Route path="/sds" element={<SdsListPage />} />
                   <Route path="/sds/new" element={<SdsNewPage />} />
                   <Route path="/sds/:id/edit" element={<SdsEditPage />} />

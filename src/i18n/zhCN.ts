@@ -1,7 +1,7 @@
 import type { Dictionary } from './en'
 
 export const zhCN: Dictionary = {
-  nav: { suppliers: '供应商', materials: '原料', products: '产品', ghs: 'GHS数据', sds: "SDS", substances: '物质', regulations: '法规检索', imports: '批量核对', home: '项目', settings: '设置', menu: '菜单', project: '当前项目', noProject: '无项目' },
+  nav: { masters: '自定义主数据', suppliers: '供应商', materials: '原料', products: '产品', ghs: 'GHS数据', sds: "SDS", substances: '物质', regulations: '法规检索', imports: '批量核对', home: '项目', settings: '设置', menu: '菜单', project: '当前项目', noProject: '无项目' },
   common: { close: '关闭', cancel: '取消', retry: '重试', loading: '加载中…' },
   a11y: { sidebar: '侧边栏', sidebarDescription: '应用菜单', toggleSidebar: '展开或收起侧边栏', breadcrumb: '当前位置' },
   save: { saving: '正在保存…', saved: '已保存', error: '保存失败' },
@@ -227,6 +227,27 @@ export const zhCN: Dictionary = {
   },
   sds: { name: "名称", product: "产品", revision: "版本", updated: "更新日期", new: "新建SDS", importFile: "导入SDS文件", notFound: "未找到该SDS。返回列表。", back: "返回编辑", print: "打印／保存PDF", printHelp: "在打印窗口选择“另存为PDF”，并关闭浏览器页眉页脚。", productRevision: "已确定的产品版本", format: "文件格式", formatStudio: "Chemilva SDS JSON", formatMhlw: "日本厚生劳动省SDS交换格式（JSON）", file: "文件", fileTooLarge: "文件超过2MB。", unreadable: "文件不含Studio可编辑的完整16项文档。", textOnly: "{{number}}项没有专门栏位，仅作为各部分正文保留：", supplier: "产品供应商", supplierLater: "在第1部分填写", jurisdiction: "目标国家／地区", language: "文档语言", template: "模板", templateCandidates: "填入来自登记数据的候选内容", templateBlank: "空白16项", newHelp: "候选内容是附来源的初稿，不构成分类或法律判断。", create: "创建草稿", needProduct: "SDS须从已确定的产品版本创建。请先确定版本。", failed: "操作失败，数据未改变。请重试。", sections: "项目列表", header: "日期与标志", sources: "资料来源", findings: "校验结果", preview: "预览", checking: "校验中…", summary: "错误 {{errors}} 项，警告 {{warnings}} 项", checkScope: "Chemilva仅检查本文档内部一致性，不确认是否符合法规。", level_error: "错误", level_warning: "警告", level_info: "提示", errorCount: "{{number}}项错误", state_empty: "未填写", state_reported: "已填写", state_not_available: "无资料", state_not_applicable: "不适用", blocked: "仍有{{number}}项错误，无法确定版本。", exportJson: "导出JSON", exportMhlw: "导出厚劳省格式", notWritten: "厚劳省格式无法保存本文档的{{number}}项内容，导出文件中将缺失：", download: "下载", copyOf: "{{name}} 副本", reason: "修订原因", reasonShown: "修订原因：{{reason}}", reviseHelp: "保留已确定版本，并以其为基础新建草稿。", immutable: "该版本已确定，无法修改。", deleteHelp: "将删除此草稿，已确定版本保留。", issuedOn: "编制日期", fixedHeader: "国家／地区 {{jurisdiction}}，语言 {{language}}，第{{revision}}版", logo: "标志", logoHelp: "PNG或JPEG，不超过500KB。", logoRefused: "无法使用该图片。", remove: "删除", state: "状态", text: "内容", why: "原因", references: "本项来源", noSources: "暂无来源，请在“资料来源”中添加。", locator: "{{id}}中的位置", productName: "产品名称", productCode: "产品代码", productCas: "产品CAS号（如有）", uses: "推荐用途", supplierName: "供应商名称", address: "地址", contact: "联系方式", emergency: "应急电话", complete: "所列组分构成整个产品", componentName: "组分名称", identityNote: "名称备注", min: "下限 %", max: "上限 %", addComponent: "添加组分", properties: "测定值／估算值", propertyName: "项目名称", kind: "数值类型", kind_measured: "测定", kind_calculated: "计算", kind_predicted: "预测", kind_not_available: "无资料", value: "数值", unit: "单位", method: "方法", conditions: "条件", addProperty: "添加数值", carried: "导入文件中的{{number}}条结构化记录原样保留。", addSource: "添加来源", sourceFile: "来源文件（可选）", sourceFileHelp: "仅记录SHA-256，不保存也不发送文件。", source_publisher: "发布者", source_title: "标题", source_url: "URL或标识", source_terms_url: "使用条款URL", source_retrieved_on: "获取日期", source_sha256: "资料SHA-256", source_attribution: "署名", source_transformation: "加工说明", refresh: "根据产品更新候选", refreshHelp: "与已确定产品版本的候选内容比较。手动修改过的栏位默认不选中。", compare: "查看差异", apply: "应用所选", noChanges: "没有差异。", omitted: "配方第{{lines}}行无法列入表中（原料、空白或未公开的含量）。", handEdited: "已手动修改", current: "当前", candidate: "候选", key_product: "产品名称与代码", key_composition: "成分表" },
   sdsDoc: { title: "化学品安全技术说明书（SDS）", draft: "草稿", revisionLine: "第{{revision}}版，日期 {{date}}", supersedes: "替代 {{date}} 版", reason: "修订原因：{{reason}}", sources: "资料来源", productName: "产品名称", productCode: "产品代码", cas: "CAS号", uses: "推荐用途", supplierName: "供应商", address: "地址", contact: "联系方式", emergency: "应急电话", component: "组分", concentration: "浓度（%）", basis: "基准", mass_percent: "质量%", volume_percent: "体积%", mole_percent: "摩尔%", complete: "所列组分构成整个产品。", incomplete: "未列出产品的全部成分。未列出部分不得视为无害。", property: "项目", value: "数值", conditions: "条件", method: "方法", not_available: "无资料", not_applicable: "不适用", notEntered: "未填写", withheldName: "未公开组分", withheld: "化学名称保密", identification: "产品：{{name}}（{{code}}）", compositionAll: "组分见下表。", compositionPart: "下表仅列出部分组分。", componentGhs: "以下为组分的公开分类，并非本产品的分类。", listed: "在法规清单中查到的组分。本产品是否适用须另行确认。", section1: "化学品及企业标识", section2: "危险性概述", section3: "成分/组成信息", section4: "急救措施", section5: "消防措施", section6: "泄漏应急处理", section7: "操作处置与储存", section8: "接触控制和个体防护", section9: "理化特性", section10: "稳定性和反应性", section11: "毒理学信息", section12: "生态学信息", section13: "废弃处置", section14: "运输信息", section15: "法规信息", section16: "其他信息" },
+  master: {
+    intro: '可自行定义部门、存放地点等主数据，并在原料和产品中选用。',
+    empty: '尚无自定义主数据。请从“新建自定义主数据”开始。', noRecords: '尚无数据。请新增，或导入CSV、Excel文件。',
+    newTitle: '新建自定义主数据', editTitle: '编辑定义', name: '主数据名称', namePlaceholder: '例如：部门',
+    defineHelp: '每条数据都有代码和名称。请按需添加其他字段。', targets: '适用于',
+    fields: '字段', fieldsHelp: '更改字段名不会丢失数据。已保存的字段可以隐藏，但不能删除或更改类型。',
+    fieldName: '字段名{{number}}', fieldType: '字段{{number}}的类型', type_text: '文本', type_number: '数值', type_date: '日期',
+    addField: '添加字段', removeField: '移除字段{{number}}', hideField: '隐藏字段{{number}}', showField: '显示字段{{number}}', hidden: '已隐藏',
+    nameRequired: '请输入主数据名称。', nameTooLong: '请勿超过100个字符。', fieldRequired: '请输入字段名。',
+    fieldDuplicate: '已有同名字段（包括已隐藏的字段）。', fieldReserved: '每条数据本来就有代码和名称。',
+    duplicateName: '已有同名主数据，可能已归档。',
+    records: '数据条数', uses: '使用品目数', addRecord: '新增数据', newRecord: '新增数据：{{name}}', editRecord: '编辑数据：{{name}}',
+    codeHelp: '代码在此主数据内不能重复。', none: '未选择', archivedChoice: '{{name}}（已归档）',
+    importOpen: '导入', import: '导入', importTitle: '导入到{{name}}', importFile: 'CSV、TSV或Excel（.xlsx）文件',
+    importHelp: '第一行须为列名（代码、名称及各字段名）。已有代码的数据会被更新，空白单元格会清除原值。只读取第一个工作表。',
+    importSummary: '新增{{added}}条，更新{{updated}}条', importErrors: '未导入。发现{{count}}个问题，请修正文件后重新选择。',
+    importError: '第{{row}}行“{{column}}”：', importFailed: '导入失败。数据未更改。', imported: '已新增{{added}}条，更新{{updated}}条。',
+    error_tooLong: '文字过长。', error_notNumber: '请输入数值，例如12.5。', error_notDate: '请按YYYY-MM-DD格式输入日期。',
+    error_missingColumn: '缺少此列。', error_unknownColumn: '此主数据没有该字段。', error_duplicateColumn: '此列出现了两次。',
+    error_codeRequired: '请输入代码。', error_nameRequired: '请输入名称。', error_duplicateCode: '此代码在文件中出现了两次。',
+  },
   sample: { banner: '当前显示的是示例数据，与您自己的项目分开保存。', leave: '退出示例', name: '示例：溶剂混合物核查' },
   settings: {
     title: '设置', language: '显示语言', languageHelp: '仅更改界面语言，不影响文档语言或适用法域。',

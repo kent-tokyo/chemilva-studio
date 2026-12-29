@@ -22,6 +22,8 @@ import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { linksOf, masterChoices } from '@/features/masters/choices'
+import { useMasters, type Masters } from '@/features/masters/useMasters'
 import { formatAmount } from '@/lib/composition/model'
 import type { Item, ItemKind, Revision } from '@/lib/db/db'
 import {
@@ -44,8 +46,10 @@ export function ItemPage({ kind }: { kind: ItemKind }) {
   const { t } = useTranslation()
   const { id = '' } = useParams()
   const data = useFormulations()
+  const masters = useMasters()
   const item = data?.items.get(id)
-  if (!data) return <p>{t('common.loading')}</p>
+  // Editing before the masters are known would clear what was chosen in them.
+  if (!data || !masters) return <p>{t('common.loading')}</p>
   if (!item || item.kind !== kind) {
     return (
       <div className="grid justify-items-start gap-2 text-sm">
@@ -56,10 +60,10 @@ export function ItemPage({ kind }: { kind: ItemKind }) {
       </div>
     )
   }
-  return <Detail key={item.id} item={item} data={data} />
+  return <Detail key={item.id} item={item} data={data} masters={masters} />
 }
 
-function Detail({ item, data }: { item: Item; data: Formulations }) {
+function Detail({ item, data, masters }: { item: Item; data: Formulations; masters: Masters }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { workspace } = useStudio()
@@ -81,7 +85,7 @@ function Detail({ item, data }: { item: Item; data: Formulations }) {
     }
   }
 
-  const fields = { code: item.code, name: item.name, supplierId: item.supplierId }
+  const fields = { code: item.code, name: item.name, supplierId: item.supplierId, links: linksOf(masters, item.kind, item.id) }
   const suppliers = item.kind === 'material' ? [...data.suppliers.values()] : undefined
 
   return (
@@ -102,7 +106,7 @@ function Detail({ item, data }: { item: Item; data: Formulations }) {
             setForm({
               title: t('formulation.edit'),
               initial: fields,
-              save: (values) => updateItem(workspace, item.id, values),
+              save: (values) => updateItem(workspace, item.id, values, values.links),
             })
           }
         >
@@ -125,7 +129,7 @@ function Detail({ item, data }: { item: Item; data: Formulations }) {
               title: t('formulation.duplicateTitle', { name: item.code }),
               initial: { ...fields, code: '' },
               save: async (values) => {
-                const copy = await duplicateItem(workspace, item, revision, values.code, values.name)
+                const copy = await duplicateItem(workspace, item, revision, values.code, values.name, values.links)
                 await navigate(`/${copy.kind}s/${copy.id}`)
               },
             })
@@ -139,6 +143,19 @@ function Detail({ item, data }: { item: Item; data: Formulations }) {
         <p className="text-muted-foreground text-sm">
           {t('formulation.supplier')}: {data.suppliers.get(item.supplierId)?.name}
         </p>
+      )}
+      {masters.of(item.kind).length > 0 && (
+        <dl className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          {masters.of(item.kind).map((master) => {
+            const record = masters.chosen(item.id, master.id)
+            return (
+              <div key={master.id} className="flex gap-1 break-all">
+                <dt>{master.name}:</dt>
+                <dd>{record ? `${record.code} ${record.name}` : t('master.none')}</dd>
+              </div>
+            )
+          })}
+        </dl>
       )}
       <div className="flex flex-wrap items-center gap-2">
         <Select value={revision.id} onValueChange={setChosen}>
@@ -233,7 +250,12 @@ function Detail({ item, data }: { item: Item; data: Formulations }) {
           </TabsContent>
         )}
       </Tabs>
-      <RecordDialog form={form} suppliers={suppliers} onClose={() => setForm(null)} />
+      <RecordDialog
+        form={form}
+        suppliers={suppliers}
+        masters={masterChoices(masters, item.kind, form?.initial.links, t)}
+        onClose={() => setForm(null)}
+      />
     </div>
   )
 }

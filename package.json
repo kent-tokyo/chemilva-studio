@@ -2,7 +2,7 @@
   "name": "chemilva-studio",
   "private": true,
   "license": "MIT OR Apache-2.0",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "type": "module",
   "engines": {
     "node": ">=22.13 <23 || >=24"

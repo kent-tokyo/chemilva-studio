@@ -1,0 +1,106 @@
+{
+ "format": "chemilva-studio-backup",
+ "formatVersion": 5,
+ "createdAt": "2026-12-29T14:08:23.616Z",
+ "appVersion": "0.5.0",
+ "records": {
+  "projects": [
+   {
+    "id": "prj_a376a6cc-7f4c-4db1-87b1-f91f1085cee3",
+    "name": "Four",
+    "createdAt": "2026-12-29T00:00:00.000Z",
+    "updatedAt": "2026-12-29T00:00:00.000Z"
+   }
+  ],
+  "settings": [],
+  "substances": [
+   {
+    "id": "sub_53b01440-cfa4-46c6-b0aa-f793c0f95c09",
+    "projectId": "prj_a376a6cc-7f4c-4db1-87b1-f91f1085cee3",
+    "cas": "108-88-3",
+    "name": "toluene",
+    "inputText": "108-88-3",
+    "createdAt": "2026-12-29T00:00:00.000Z"
+   }
+  ],
+  "suppliers": [],
+  "items": [
+   {
+    "id": "itm_fb18089e-4777-4cb3-a522-cdb361c3931f",
+    "projectId": "prj_a376a6cc-7f4c-4db1-87b1-f91f1085cee3",
+    "kind": "product",
+    "code": "P-1",
+    "name": "Thinner",
+    "supplierId": null,
+    "archived": false,
+    "createdAt": "2026-12-29T00:00:00.000Z",
+    "updatedAt": "2026-12-29T00:00:00.000Z"
+   }
+  ],
+  "revisions": [
+   {
+    "id": "rev_992fcda7-feac-4d4e-b3ee-17a1f80be4d2",
+    "projectId": "prj_a376a6cc-7f4c-4db1-87b1-f91f1085cee3",
+    "itemId": "itm_fb18089e-4777-4cb3-a522-cdb361c3931f",
+    "number": 1,
+    "status": "issued",
+    "basis": "mass_percent",
+    "lines": [
+     {
+      "id": "l1",
+      "component": {
+       "kind": "substance",
+       "substanceId": "sub_53b01440-cfa4-46c6-b0aa-f793c0f95c09"
+      },
+      "amount": {
+       "type": "exact",
+       "value": "100"
+      },
+      "unit": "percent",
+      "basis": "mass_percent",
+      "source": ""
+     }
+    ],
+    "note": "",
+    "createdAt": "2026-12-29T00:00:00.000Z",
+    "issuedAt": "2026-12-29T00:00:00.000Z"
+   }
+  ],
+  "scenarios": [],
+  "ghsDatasets": [],
+  "reviews": [],
+  "inputs": [
+   {
+    "itemId": "itm_fb18089e-4777-4cb3-a522-cdb361c3931f",
+    "projectId": "prj_a376a6cc-7f4c-4db1-87b1-f91f1085cee3",
+    "complete": true,
+    "state": "solid_or_liquid",
+    "viscosity": "",
+    "facts": {},
+    "factSource": ""
+   }
+  ],
+  "sds": [],
+  "sdsRevisions": [],
+  "attachments": []
+ },
+ "manifest": {
+  "projects": 1,
+  "settings": 0,
+  "substances": 1,
+  "suppliers": 0,
+  "items": 1,
+  "revisions": 1,
+  "scenarios": 0,
+  "ghsDatasets": 0,
+  "reviews": 0,
+  "inputs": 1,
+  "sds": 0,
+  "sdsRevisions": 0,
+  "attachments": []
+ },
+ "integrity": {
+  "algorithm": "SHA-256",
+  "digest": "a33dafc751aeb9e3676a3dc5b4b49d1dfb409805f4255adaad3591b3a4b65f29"
+ }
+}
