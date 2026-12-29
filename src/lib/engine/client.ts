@@ -5,6 +5,7 @@ import type {
   EngineCall,
   GhsLookup,
   MixtureReport,
+  SdsReport,
   EngineResponse,
   LabelMap,
   Lookup,
@@ -102,3 +103,21 @@ export async function screen(items: ScreenItem[], laws: string[], asOf: string) 
   const { data, labels } = await call({ type: 'screen', items, laws, asOf })
   return { outcomes: data as ScreenOutcome[], labels }
 }
+
+export async function sdsValidate(json: string) {
+  return (await call({ type: 'sdsValidate', json })).data as Answer<SdsReport>
+}
+
+export async function sdsRoundtrip(json: string) {
+  return (await call({ type: 'sdsRoundtrip', json })).data as Answer<unknown>
+}
+
+export async function sdsToMhlw(json: string) {
+  return (await call({ type: 'sdsToMhlw', json })).data as Answer<{ mhlw: unknown; not_written: PathValue[] }>
+}
+
+export async function sdsFromMhlw(json: string) {
+  return (await call({ type: 'sdsFromMhlw', json })).data as Answer<{ document: unknown; assumed: unknown[]; text_only: PathValue[] }>
+}
+
+export type PathValue = { path: string; value: string }

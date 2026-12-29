@@ -1,0 +1,120 @@
+import 'fake-indexeddb/auto'
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import {
+  initSync,
+  sds_from_mhlw_json,
+  sds_roundtrip_json,
+  sds_to_mhlw_json,
+  sds_validate_detailed_json,
+} from '@kent-tokyo/chemilva'
+import { beforeAll, describe, expect, it } from 'vitest'
+import i18n from '../../src/i18n'
+import { ja } from '../../src/i18n/ja'
+import { createDb, databases } from '../../src/lib/db/db'
+import { createSds, issueSds, reviseSds, saveSdsDraft, SdsBlocked, SdsDraftExists } from '../../src/lib/db/sds'
+import { deleteRevision, InUse } from '../../src/lib/db/formulations'
+import { fromMhlwSchema, sdsReportSchema, toMhlwSchema } from '../../src/lib/engine/schema'
+import { exportBackup, parseBackup, restoreBackup } from '../../src/lib/io/backup'
+import { applyCandidates, buildCandidates, candidateKeys, changedKeys } from '../../src/lib/sds/candidates'
+import { concentrationOf, documentSchema, emptyDocument, targetOf } from '../../src/lib/sds/model'
+
+beforeAll(async () => {
+  await i18n.init({ lng: 'ja', resources: { ja: { translation: ja } } })
+  const wasm = createRequire(import.meta.url).resolve('@kent-tokyo/chemilva/chemilva_wasm_bg.wasm')
+  initSync({ module: readFileSync(wasm) })
+})
+
+const fixture = () => documentSchema.parse(JSON.parse(readFileSync('tests/fixtures/sds-synthetic.json', 'utf8')))
+const report = (d: unknown) => sdsReportSchema.parse(JSON.parse(sds_validate_detailed_json(JSON.stringify(d))))
+const errors = (d: unknown) => report(d).findings.filter((f) => f.level === 'error')
+
+const line = (value: string, unit: 'percent' | 'ppm' = 'percent') => ({
+  id: 'l1',
+  component: { kind: 'substance' as const, substanceId: 'sub_a' },
+  amount: { type: 'exact' as const, value },
+  unit,
+  basis: 'mass_percent' as const,
+  source: '',
+})
+
+describe('SDS document', () => {
+  it('turns entered amounts into percentages without rounding', () => {
+    expect(concentrationOf(line('5000', 'ppm'))).toEqual({ min: 0.5, max: 0.5, basis: 'mass_percent' })
+    expect(concentrationOf(line('0.000001', 'ppm'))).toBeNull()
+    expect(concentrationOf(line(''))).toBeNull()
+    expect(concentrationOf(line('100'))?.max).toBe(100)
+  })
+
+  it('is accepted by the engine as written and survives a JSON round trip', () => {
+    const d = fixture()
+    expect(errors(d)).toEqual([])
+    const again = documentSchema.parse(JSON.parse(sds_roundtrip_json(JSON.stringify(d))))
+    expect(again).toEqual(d)
+  })
+
+  it('refuses a blank draft and points each error at its place', () => {
+    const found = errors(emptyDocument('x', 'ja', 'JP', '2026-12-29'))
+    expect(found.map((f) => targetOf(f.path))).toEqual(expect.arrayContaining(['header', 1, 16, 3]))
+  })
+
+  it('lists what the MHLW format cannot hold, and reads its own output', () => {
+    const written = toMhlwSchema.parse(JSON.parse(sds_to_mhlw_json(JSON.stringify(fixture()))))
+    expect(written.not_written.map((x) => x.path)).toContain('composition.complete')
+    const read = fromMhlwSchema.parse(JSON.parse(sds_from_mhlw_json(JSON.stringify(written.mhlw))))
+    expect(documentSchema.parse(read.document).sections).toHaveLength(16)
+  })
+
+  it('proposes candidates with sources and leaves out what it cannot carry', () => {
+    const at = '2026-12-29T00:00:00.000Z'
+    const candidates = buildCandidates({
+      item: { id: 'i', projectId: 'p', kind: 'product', code: 'P-1', name: 'Thinner', supplierId: null, archived: false, createdAt: at, updatedAt: at },
+      revision: {
+        id: 'r', projectId: 'p', itemId: 'i', number: 2, status: 'issued', basis: 'mass_percent', note: '', createdAt: at, issuedAt: at,
+        lines: [line('40'), { ...line(''), id: 'l2', amount: { type: 'undisclosed' } }],
+      },
+      substances: new Map([['sub_a', { id: 'sub_a', projectId: 'p', cas: '108-88-3', name: 'toluene', inputText: '', createdAt: at }]]),
+      completeConfirmed: true,
+      recordHash: 'a'.repeat(64),
+      author: 'Own company',
+      today: '2026-12-29',
+      ghs: [],
+      regulations: [],
+      t: i18n.getFixedT('ja'),
+      lawName: (law) => law,
+    })
+    expect(candidates.omitted).toEqual([2])
+    expect(candidates.composition.complete).toBe(false)
+    const d = applyCandidates(emptyDocument('x', 'ja', 'JP', '2026-12-29'), candidates, candidateKeys(candidates))
+    expect(d.sections[0]?.text).toContain('Thinner')
+    expect(changedKeys(d, candidates)).toEqual([])
+    expect(errors(d).filter((f) => f.path.startsWith('composition') || f.path.startsWith('sources'))).toEqual([])
+  })
+
+  it('keeps an issued revision unchanged, also through later edits and backups', async () => {
+    const db = databases.real
+    const at = '2026-12-29T00:00:00.000Z'
+    await db.projects.add({ id: 'prj_a', name: 'SDS', createdAt: at, updatedAt: at })
+    await db.items.add({ id: 'itm_a', projectId: 'prj_a', kind: 'product', code: 'P', name: 'P', supplierId: null, archived: false, createdAt: at, updatedAt: at })
+    await db.revisions.add({ id: 'rev_a', projectId: 'prj_a', itemId: 'itm_a', number: 1, status: 'issued', basis: 'mass_percent', lines: [], note: '', createdAt: at, issuedAt: at })
+    const id = await createSds('real', { projectId: 'prj_a', itemId: 'itm_a', productRevisionId: 'rev_a', title: 'P SDS', document: fixture() })
+    const first = (await db.sdsRevisions.where('sdsId').equals(id).first())!
+    await expect(issueSds('real', first.id, 1)).rejects.toBeInstanceOf(SdsBlocked)
+    await issueSds('real', first.id, 0)
+    const issued = await db.sdsRevisions.get(first.id)
+
+    await saveSdsDraft('real', first.id, { logo: 'data:image/png;base64,AAAA' })
+    const second = await reviseSds('real', id, 'New data', '2026-12-30')
+    await expect(reviseSds('real', id, 'again', '2026-12-30')).rejects.toBeInstanceOf(SdsDraftExists)
+    const draft = (await db.sdsRevisions.get(second!))!
+    expect(draft.document).toMatchObject({ revision: '2', supersedes: issued!.document.issued_on })
+    expect(await db.sdsRevisions.get(first.id)).toEqual(issued)
+    await expect(deleteRevision('real', 'rev_a')).rejects.toBeInstanceOf(InUse)
+
+    const backup = await parseBackup(JSON.stringify(await exportBackup(db, 'test')))
+    const target = createDb('sds-restore')
+    await restoreBackup(target, backup)
+    const restored = await target.sdsRevisions.toArray()
+    expect(restored.map((r) => r.document)).toEqual(expect.arrayContaining([issued!.document, draft.document]))
+  })
+})

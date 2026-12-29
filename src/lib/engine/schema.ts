@@ -156,7 +156,25 @@ export const ghsLookupSchema = z.object({
 })
 export type GhsLookup = z.infer<typeof ghsLookupSchema>
 
+export const sdsReportSchema = z.object({
+  outcome: z.enum(['passed', 'needs_review', 'failed', 'not_evaluated']),
+  checks: z.array(z.object({ area: z.string(), outcome: z.string(), reasons: z.array(z.string()) })),
+  findings: z.array(
+    z.object({ area: z.string(), code: z.string(), path: z.string(), level: z.enum(['error', 'warning', 'info']), message: z.string() }),
+  ),
+})
+export type SdsReport = z.infer<typeof sdsReportSchema>
+
+const pathValue = z.object({ path: z.string(), value: z.string() })
+export const toMhlwSchema = z.object({ mhlw: z.record(z.string(), z.unknown()), not_written: z.array(pathValue) })
+export const fromMhlwSchema = z.object({
+  document: z.record(z.string(), z.unknown()),
+  assumed: z.array(z.unknown()),
+  text_only: z.array(pathValue),
+})
+
 export type EngineCall =
+  | { type: 'sdsValidate' | 'sdsRoundtrip' | 'sdsToMhlw' | 'sdsFromMhlw'; json: string }
   | { type: 'lookup'; query: Query; jurisdiction: string; asOf: string }
   | { type: 'laws' }
   | { type: 'classify'; mixture: unknown; ruleBook: 'jis' | 'clp' }

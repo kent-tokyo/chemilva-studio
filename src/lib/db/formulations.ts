@@ -183,9 +183,15 @@ export function duplicateItem(
 export async function deleteRevision(workspace: Workspace, id: string) {
   const db = databases[workspace]
   await tracked(() =>
-    db.transaction('rw', db.revisions, db.items, async () => {
+    db.transaction('rw', db.revisions, db.items, db.sds, db.sdsRevisions, async () => {
       const revision = await db.revisions.get(id)
       if (!revision) return
+      // An SDS keeps pointing at the formulation it was written from.
+      const documents = await db.sdsRevisions.where('productRevisionId').equals(id).toArray()
+      if (documents.length > 0) {
+        const records = await db.sds.bulkGet(documents.map((d) => d.sdsId))
+        throw new InUse(documents.map((d, i) => `SDS ${records[i]?.title ?? ''} v${d.number}`))
+      }
       const users = (await db.revisions.where('projectId').equals(revision.projectId).toArray()).filter((r) =>
         r.lines.some((l) => l.component.kind === 'material' && l.component.revisionId === id),
       )
