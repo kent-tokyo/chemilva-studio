@@ -26,6 +26,10 @@ npx playwright install chromium  # 初回のみ
 npm run test:e2e
 ```
 
+## 公開
+
+静的アプリです。Cloudflare Workersには `npm run build && npx wrangler@4.177.0 deploy` で配置し、`chemilva-studio` Workerに `studio.chemilva.com` を接続します。データはオリジンごとに保存されるため、最初から本番のドメインで公開してください。別のアドレスにはプロジェクトが引き継がれません。
+
 ## 操作
 
 1. **プロジェクト**：「新規プロジェクト」で作成するか、サンプルで試します。サンプルは別に保存します。

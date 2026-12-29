@@ -26,6 +26,10 @@ npx playwright install chromium  # 仅首次
 npm run test:e2e
 ```
 
+## 部署
+
+这是静态应用。部署到 Cloudflare Workers：运行 `npm run build && npx wrangler@4.177.0 deploy`，然后将 `studio.chemilva.com` 绑定到 `chemilva-studio` Worker。数据按源（origin）存储，请从一开始就使用正式域名发布，项目不会迁移到其他地址。
+
 ## 操作
 
 1. **项目**：点击“新建项目”，或试用示例。示例数据单独保存。
