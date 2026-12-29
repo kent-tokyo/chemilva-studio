@@ -1,7 +1,10 @@
 import engine from '@kent-tokyo/chemilva/package.json'
 import type { Query } from './cas'
 import type {
+  Classification,
   EngineCall,
+  GhsLookup,
+  MixtureReport,
   EngineResponse,
   LabelMap,
   Lookup,
@@ -69,6 +72,30 @@ export async function lookup(query: Query, jurisdiction: string, asOf: string) {
 export async function listLaws() {
   const { data, labels } = await call({ type: 'laws' })
   return { laws: data as string[], labels }
+}
+
+export type Answer<T> = { ok: true; value: T } | { ok: false; message: string }
+export interface ClassifyResult {
+  report: Classification
+  names: Record<'ja' | 'en' | 'zh-CN', Record<string, string>>
+}
+
+export async function classify(mixture: unknown, ruleBook: 'jis' | 'clp') {
+  return (await call({ type: 'classify', mixture, ruleBook })).data as Answer<ClassifyResult>
+}
+
+export async function evaluateMixture(mixture: unknown, asOf: string) {
+  const { data, labels } = await call({ type: 'mixture', mixture, asOf })
+  return { answer: data as Answer<MixtureReport>, labels }
+}
+
+export async function checkDatasets(datasets: string) {
+  return (await call({ type: 'ghsCheck', datasets })).data as Answer<true>
+}
+
+export async function ghsLookup(datasets: string, cas: string[], jurisdiction: string, asOf: string) {
+  const request = { type: 'ghsLookup', datasets, cas, jurisdiction, asOf } as const
+  return (await call(request)).data as Answer<GhsLookup[]>
 }
 
 export async function screen(items: ScreenItem[], laws: string[], asOf: string) {

@@ -1,4 +1,4 @@
-import { ArrowLeft, Copy, Pencil } from 'lucide-react'
+import { ArrowLeft, Copy, GitCompare, Pencil } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -32,6 +32,7 @@ import {
   InvalidLines,
   issueRevision,
   reviseItem,
+  saveDraft,
   updateItem,
 } from '@/lib/db/formulations'
 import { componentName } from './describe'
@@ -108,6 +109,14 @@ function Detail({ item, data }: { item: Item; data: Formulations }) {
           <Pencil aria-hidden />
           {t('formulation.edit')}
         </Button>
+        {item.kind === 'product' && (
+          <Button variant="ghost" size="sm" asChild>
+            <Link to={`/products/${item.id}/scenarios`}>
+              <GitCompare aria-hidden />
+              {t('compare.title')}
+            </Link>
+          </Button>
+        )}
         <Button
           variant="ghost"
           size="sm"
@@ -204,7 +213,13 @@ function Detail({ item, data }: { item: Item; data: Formulations }) {
         </TabsList>
         <TabsContent value="composition" className="min-w-0">
           {revision.status === 'draft' ? (
-            <LineEditor key={revision.id} revision={revision} data={data} />
+            <LineEditor
+              key={revision.id}
+              initial={{ basis: revision.basis, lines: revision.lines }}
+              itemId={revision.itemId}
+              data={data}
+              persist={(basis, lines) => saveDraft(workspace, revision.id, basis, lines, revision.note)}
+            />
           ) : (
             <Issued revision={revision} data={data} />
           )}

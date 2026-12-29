@@ -31,7 +31,11 @@ const SuppliersPage = lazy(() => import('@/features/suppliers/SuppliersPage').th
 const ItemsPage = lazy(() => import('@/features/items/ItemsPage').then((m) => ({ default: m.ItemsPage })))
 const ItemPage = lazy(() => import('@/features/items/ItemPage').then((m) => ({ default: m.ItemPage })))
 
+const ScenariosPage = lazy(() => import('@/features/scenarios/ScenariosPage').then((m) => ({ default: m.ScenariosPage })))
+const GhsPage = lazy(() => import('@/features/scenarios/GhsPage').then((m) => ({ default: m.GhsPage })))
+
 const titles = {
+  '/ghs': 'nav.ghs',
   '/suppliers': 'nav.suppliers',
   '/materials': 'nav.materials',
   '/products': 'nav.products',
@@ -141,6 +145,8 @@ export function App() {
                   <Route path="/materials/:id" element={<ItemPage kind="material" />} />
                   <Route path="/products" element={<ItemsPage kind="product" />} />
                   <Route path="/products/:id" element={<ItemPage kind="product" />} />
+                  <Route path="/products/:id/scenarios" element={<ScenariosPage />} />
+                  <Route path="/ghs" element={<GhsPage />} />
                   <Route path="/regulations" element={<RegulationsPage />} />
                   <Route path="/imports" element={<ImportsPage />} />
                   <Route path="/settings" element={<SettingsPage />} />
