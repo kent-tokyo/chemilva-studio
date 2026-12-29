@@ -1,8 +1,10 @@
 import engine from '@kent-tokyo/chemilva/package.json'
+import type { CompositionInput } from '@/lib/composition/expansion'
 import type { Query } from './cas'
 import type {
   EngineCall,
   EngineResponse,
+  Expansion,
   LabelMap,
   Lookup,
   ScreenItem,
@@ -69,6 +71,13 @@ export async function lookup(query: Query, jurisdiction: string, asOf: string) {
 export async function listLaws() {
   const { data, labels } = await call({ type: 'laws' })
   return { laws: data as string[], labels }
+}
+
+export type ExpandOutcome = { ok: true; expansion: Expansion } | { ok: false; message: string }
+
+export async function expand(input: CompositionInput) {
+  const { data } = await call({ type: 'expand', input })
+  return data as ExpandOutcome
 }
 
 export async function screen(items: ScreenItem[], laws: string[], asOf: string) {

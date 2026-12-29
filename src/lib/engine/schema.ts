@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import type { CompositionInput } from '@/lib/composition/expansion'
+import { bases } from '@/lib/composition/model'
 import type { Query } from './cas'
 
 const sourceSchema = z.looseObject({
@@ -100,9 +102,28 @@ export interface ScreenItem {
   query: Query
 }
 
+const interval = z.object({ min: z.string(), max: z.string() })
+const share = z.object({
+  total: interval,
+  uncertain: z.boolean(),
+  paths: z.array(
+    z.object({ items: z.array(z.string()), interval, uncertain: z.boolean(), reasons: z.array(z.string()) }),
+  ),
+})
+
+export const expansionSchema = z.object({
+  product: z.string(),
+  basis: z.enum(bases),
+  substances: z.array(share.extend({ cas: z.string() })),
+  /** A substance may also be part of this, so totals are not upper limits while it is present. */
+  unknown: share.nullable().optional(),
+})
+export type Expansion = z.infer<typeof expansionSchema>
+
 export type EngineCall =
   | { type: 'lookup'; query: Query; jurisdiction: string; asOf: string }
   | { type: 'laws' }
+  | { type: 'expand'; input: CompositionInput }
   | { type: 'screen'; items: ScreenItem[]; laws: string[]; asOf: string }
 
 export type EngineRequest = EngineCall & { id: number }

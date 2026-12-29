@@ -4,7 +4,7 @@
 
 A browser app for chemical product safety work, built on the [Chemilva](https://github.com/kent-tokyo/chemilva) engine. Data stays in your browser. It does not certify legal compliance.
 
-Version 0.3.0 (Phase 03): substance search, checks against Japanese regulation lists, batch checks, and versioned suppliers, materials and products. Composition totals are not available until the engine can expand formulations (chemilva#40). Documents come in later phases ([plan](docs/plan.md), Japanese).
+Version 0.3.1 (Phase 03): substance search, checks against Japanese regulation lists, batch checks, and versioned suppliers, materials and products. Per-substance totals are calculated by the engine. Documents come in later phases ([plan](docs/plan.md), Japanese).
 
 ## Run it
 
