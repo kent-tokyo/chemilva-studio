@@ -3,6 +3,10 @@ import init, {
   composition_expand_json,
   ghs_endpoint_label,
   ghs_lookup_json,
+  check_jp_road_transport_json,
+  HsTable,
+  sds_check_us49_json,
+  us49_transport_json,
   GhsCatalog,
   mixture_evaluate_json,
   regulatory_lookup_json,
@@ -45,6 +49,26 @@ function run(request: EngineRequest): { data: unknown; codes: string[] } {
     case 'snapshots':
       // Building the registry is the engine's check of the snapshots.
       return { data: answer(() => (new RegulatoryRegistry(request.json).free(), true)), codes: [] }
+    case 'hs':
+      return {
+        data: answer((): unknown => {
+          const table = new HsTable(request.direction)
+          try {
+            if (request.op === 'search') return JSON.parse(table.search(request.value, request.asOf, 30))
+            if (request.op === 'lookup') return JSON.parse(table.lookup(request.value, request.asOf))
+            return JSON.parse(table.suggest(request.value))
+          } finally {
+            table.free()
+          }
+        }),
+        codes: [],
+      }
+    case 'us49':
+      return { data: answer((): unknown => JSON.parse(us49_transport_json(request.request))), codes: [] }
+    case 'us49Sds':
+      return { data: answer((): unknown => JSON.parse(sds_check_us49_json(request.document))), codes: [] }
+    case 'road':
+      return { data: answer((): unknown => JSON.parse(check_jp_road_transport_json(request.load))), codes: [] }
     case 'sdsCompare':
       return {
         data: answer(() => sdsDiffSchema.parse(JSON.parse(sds_compare_json(request.before, request.after))).changes),

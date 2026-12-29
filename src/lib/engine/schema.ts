@@ -216,6 +216,10 @@ export const expansionSchema = z.object({
 export type Expansion = z.infer<typeof expansionSchema>
 
 export type EngineCall =
+  | { type: 'hs'; direction: 'import' | 'export'; op: 'search' | 'lookup' | 'suggest'; value: string; asOf: string }
+  | { type: 'us49'; request: string }
+  | { type: 'us49Sds'; document: string }
+  | { type: 'road'; load: string }
   | { type: 'assess'; documents: string; previous: string; current: string }
   | { type: 'snapshots'; json: string }
   | { type: 'sdsCompare'; before: string; after: string }

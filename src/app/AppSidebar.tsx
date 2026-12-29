@@ -1,4 +1,4 @@
-import { Atom, Contact, Library, TriangleAlert, Boxes, ChevronsUpDown, Database, FileText, Package, Truck, FlaskConical, FolderKanban, FolderPlus, Inbox, Tag, ListChecks, Rows3, Scale, Settings } from 'lucide-react'
+import { Atom, Forklift, Ship, Contact, Library, TriangleAlert, Boxes, ChevronsUpDown, Database, FileText, Package, Truck, FlaskConical, FolderKanban, FolderPlus, Inbox, Tag, ListChecks, Rows3, Scale, Settings } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -48,6 +48,8 @@ export function AppSidebar() {
     { to: '/regulations/datasets', label: t('nav.datasets'), icon: Library },
     { to: '/impact', label: t('nav.impact'), icon: TriangleAlert },
     { to: '/customer-lists', label: t('nav.customerLists'), icon: Contact },
+    { to: '/trade', label: t('nav.trade'), icon: Ship },
+    { to: '/transport', label: t('nav.transport'), icon: Forklift },
     { to: '/imports', label: t('nav.imports'), icon: ListChecks },
     { to: '/ghs', label: t('nav.ghs'), icon: Database },
     { to: '/settings', label: t('nav.settings'), icon: Settings },

@@ -54,7 +54,14 @@ const ImpactListPage = lazy(() => import('@/features/impact/ImpactListPage').the
 const ImpactPage = lazy(() => import('@/features/impact/ImpactPage').then((m) => ({ default: m.ImpactPage })))
 const CustomerListsPage = lazy(() => import('@/features/impact/CustomerListsPage').then((m) => ({ default: m.CustomerListsPage })))
 
+const TradePage = lazy(() => import('@/features/trade/TradePage').then((m) => ({ default: m.TradePage })))
+const TransportPage = lazy(() => import('@/features/trade/TransportPage').then((m) => ({ default: m.TransportPage })))
+const ReviewPage = lazy(() => import('@/features/trade/ReviewPage').then((m) => ({ default: m.ReviewPage })))
+
 const titles = {
+  '/trade': 'nav.trade',
+  '/transport': 'nav.transport',
+  '/reviews': 'trade.title',
   '/impact': 'nav.impact',
   '/customer-lists': 'nav.customerLists',
   '/labels': 'nav.labels',
@@ -194,6 +201,9 @@ export function App() {
                   <Route path="/impact" element={<ImpactListPage />} />
                   <Route path="/impact/:id" element={<ImpactPage />} />
                   <Route path="/customer-lists" element={<CustomerListsPage />} />
+                  <Route path="/trade" element={<TradePage />} />
+                  <Route path="/transport" element={<TransportPage />} />
+                  <Route path="/reviews/:id" element={<ReviewPage />} />
                   <Route path="/imports" element={<ImportsPage />} />
                   <Route path="/settings" element={<SettingsPage />} />
                   <Route path="*" element={<Navigate to="/" replace />} />
