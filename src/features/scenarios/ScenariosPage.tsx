@@ -1,3 +1,4 @@
+import { nameOf } from '@/lib/names'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -107,7 +108,7 @@ function Compare({ item, data }: { item: Item; data: Formulations }) {
     <div className="grid min-w-0 gap-4 text-sm">
       <Link className="text-muted-foreground flex items-center gap-1" to={`/products/${item.id}`}>
         <ArrowLeft className="size-4" aria-hidden />
-        {item.code} {item.name}
+        {item.code} {nameOf(item)}
       </Link>
       <h1 className="text-xl font-semibold">{t('compare.title')}</h1>
       {!base ? (

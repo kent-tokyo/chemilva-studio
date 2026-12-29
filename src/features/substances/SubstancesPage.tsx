@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { FolderPlus, Plus, Search } from 'lucide-react'
+import { FolderPlus, Pencil, Plus, Search } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -8,6 +8,11 @@ import { useNavigate } from 'react-router'
 import { z } from 'zod'
 import { useStudio } from '@/app/context'
 import { DataTable, type Column } from '@/components/shared/DataTable'
+import { FieldsDialog } from '@/components/shared/FieldsDialog'
+import { RecordDialog, type RecordForm } from '@/components/shared/RecordDialog'
+import { fieldColumns, useFields } from '@/components/shared/useFields'
+import { updateSubstance } from '@/lib/db/repo'
+import { allNames, nameOf } from '@/lib/names'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
@@ -27,7 +32,7 @@ const schema = z.object({
 })
 
 const rowId = (s: Substance) => s.id
-const rowName = (s: Substance) => s.name
+const rowName = (s: Substance) => nameOf(s)
 
 export function SubstancesPage() {
   const { t, i18n } = useTranslation()
@@ -36,6 +41,8 @@ export function SubstancesPage() {
   const form = useForm({ resolver: zodResolver(schema), defaultValues: { substance: '', asOf: today() } })
   const { status, laws, retry } = useLaws()
   const { state, search } = useSearch()
+  const fields = useFields('substance')
+  const [editing, setEditing] = useState<RecordForm | null>(null)
   const [registering, setRegistering] = useState<Candidate | null>(null)
   const registered = useLiveQuery(
     () => (active ? databases[workspace].substances.where('projectId').equals(active.id).toArray() : []),
@@ -47,7 +54,7 @@ export function SubstancesPage() {
   const columns = useMemo<Column<Substance>[]>(() => {
     const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' })
     return [
-      { id: 'name', label: t('substance.name'), fixed: true, value: (s) => s.name, className: 'whitespace-normal' },
+      { id: 'name', label: t('substance.name'), fixed: true, value: (s) => nameOf(s), search: allNames, className: 'whitespace-normal' },
       { id: 'cas', label: t('substance.cas'), fixed: true, value: (s) => s.cas },
       {
         id: 'createdAt',
@@ -56,21 +63,38 @@ export function SubstancesPage() {
         cell: (s) => date.format(new Date(s.createdAt)),
         className: 'max-sm:hidden',
       },
+      ...fieldColumns<Substance>(fields),
     ]
-  }, [t, i18n.language])
+  }, [t, i18n.language, fields])
 
   const rowActions = useCallback(
     (s: Substance) => (
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label={`${t('substance.checkRegulations')}: ${s.name}`}
-        onClick={() => void navigate('/regulations', { state: { substance: s.cas } })}
-      >
-        <Search aria-hidden />
-      </Button>
+      <div className="flex justify-end">
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={`${t('formulation.edit')}: ${nameOf(s)}`}
+          onClick={() =>
+            setEditing({
+              title: t('formulation.edit'),
+              initial: { code: '', name: s.name, supplierId: null, names: s.names, custom: s.custom },
+              save: (values) => updateSubstance(workspace, s.id, values),
+            })
+          }
+        >
+          <Pencil aria-hidden />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={`${t('substance.checkRegulations')}: ${nameOf(s)}`}
+          onClick={() => void navigate('/regulations', { state: { substance: s.cas } })}
+        >
+          <Search aria-hidden />
+        </Button>
+      </div>
     ),
-    [t, navigate],
+    [t, navigate, workspace],
   )
 
   return (
@@ -129,7 +153,10 @@ export function SubstancesPage() {
           </>
         )}
       </div>
-      <h2 className="text-base font-semibold">{t('substance.registered')}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-base font-semibold">{t('substance.registered')}</h2>
+        <FieldsDialog target="substance" />
+      </div>
       {!active ? (
         <div className="grid justify-items-start gap-2 text-sm">
           <p>{t('substance.needProject')}</p>
@@ -143,6 +170,7 @@ export function SubstancesPage() {
       ) : (
         <DataTable data={registered ?? []} columns={columns} rowId={rowId} rowName={rowName} rowActions={rowActions} />
       )}
+      <RecordDialog form={editing} fields={fields} withoutCode onClose={() => setEditing(null)} />
       <RegisterDialog
         candidate={registering}
         inputText={state.status === 'done' ? state.input : ''}

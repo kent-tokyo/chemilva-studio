@@ -9,18 +9,25 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { languages } from '@/i18n'
+import type { FieldDef } from '@/lib/db/db'
 import { DuplicateCode } from '@/lib/db/formulations'
+import { labelOf, nameOf, type CustomValues, type Names } from '@/lib/names'
 
 const schema = z.object({
   code: z.string().trim().min(1).max(100),
   name: z.string().trim().min(1).max(300),
   supplierId: z.string(),
+  names: z.record(z.string(), z.string().max(300)),
+  custom: z.record(z.string(), z.string().max(2000)),
 })
 
 export interface RecordValues {
   code: string
   name: string
   supplierId: string | null
+  names?: Names
+  custom?: CustomValues
 }
 
 export interface RecordForm {
@@ -29,24 +36,44 @@ export interface RecordForm {
   save: (values: RecordValues) => Promise<void>
 }
 
-/** Code and name, with a supplier where one applies. */
+/** Code, names and custom fields, with a supplier where one applies. */
 export function RecordDialog({
   form: state,
   suppliers,
+  fields = [],
+  withoutCode = false,
   onClose,
 }: {
   form: RecordForm | null
-  suppliers?: { id: string; name: string }[]
+  suppliers?: { id: string; name: string; names?: Names }[]
+  fields?: FieldDef[]
+  /** For records identified by something else, such as a CAS number. */
+  withoutCode?: boolean
   onClose: () => void
 }) {
   const { t } = useTranslation()
   const [failure, setFailure] = useState<'duplicate' | 'failed' | null>(null)
-  const form = useForm({ resolver: zodResolver(schema), defaultValues: { code: '', name: '', supplierId: 'none' } })
+  const form = useForm<z.infer<typeof schema>>({
+    resolver: zodResolver(schema),
+    defaultValues: { code: '', name: '', supplierId: 'none', names: {}, custom: {} },
+  })
   const errors = form.formState.errors
   const supplierId = useWatch({ control: form.control, name: 'supplierId' })
 
   useEffect(() => {
-    if (state) form.reset({ ...state.initial, supplierId: state.initial.supplierId ?? 'none' })
+    if (!state) return
+    const { initial } = state
+    form.reset({
+      ...initial,
+      // The hidden code only has to pass the check.
+      code: withoutCode ? '-' : initial.code,
+      supplierId: initial.supplierId ?? 'none',
+      // Every input needs a value of its own, or a reset would keep the last record's text.
+      names: Object.fromEntries(languages.map((l) => [l.code, initial.names?.[l.code] ?? ''])),
+      custom: Object.fromEntries(fields.map((f) => [f.id, initial.custom?.[f.id] ?? ''])),
+    })
+    // `fields` is read when the dialog opens; a later change does not discard what was typed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, form])
 
   const close = () => {
@@ -67,17 +94,34 @@ export function RecordDialog({
 
   return (
     <Dialog open={state !== null} onOpenChange={(open) => !open && close()}>
-      <DialogContent>
+      <DialogContent className="max-h-[85vh] overflow-y-auto">
         <form onSubmit={submit} noValidate className="grid gap-4">
           <DialogHeader>
             <DialogTitle>{state?.title}</DialogTitle>
-            <DialogDescription>{t('formulation.codeHelp')}</DialogDescription>
+            <DialogDescription>{t(withoutCode ? 'fields.namesHelp' : 'formulation.codeHelp')}</DialogDescription>
           </DialogHeader>
-          {(['code', 'name'] as const).map((field) => (
+          {(withoutCode ? (['name'] as const) : (['code', 'name'] as const)).map((field) => (
             <Field key={field} data-invalid={!!errors[field]}>
               <FieldLabel htmlFor={`record-${field}`}>{t(`formulation.${field}`)}</FieldLabel>
               <Input id={`record-${field}`} autoComplete="off" aria-invalid={!!errors[field]} {...form.register(field)} />
               {errors[field] && <FieldError>{t(`formulation.${field}Required`)}</FieldError>}
+            </Field>
+          ))}
+          <details className="grid gap-2 rounded-lg border p-3">
+            <summary className="cursor-pointer text-sm font-medium">{t('fields.otherNames')}</summary>
+            <div className="grid gap-3 pt-3">
+              {languages.map((l) => (
+                <Field key={l.code}>
+                  <FieldLabel htmlFor={`record-name-${l.code}`}>{t('fields.nameIn', { language: l.label })}</FieldLabel>
+                  <Input id={`record-name-${l.code}`} lang={l.code} autoComplete="off" {...form.register(`names.${l.code}`)} />
+                </Field>
+              ))}
+            </div>
+          </details>
+          {fields.map((f) => (
+            <Field key={f.id}>
+              <FieldLabel htmlFor={`record-${f.id}`}>{labelOf(f.labels)}</FieldLabel>
+              <Input id={`record-${f.id}`} autoComplete="off" {...form.register(`custom.${f.id}`)} />
             </Field>
           ))}
           {suppliers && (
@@ -94,7 +138,7 @@ export function RecordDialog({
                   <SelectItem value="none">{t('formulation.noSupplier')}</SelectItem>
                   {suppliers.map((supplier) => (
                     <SelectItem key={supplier.id} value={supplier.id}>
-                      {supplier.name}
+                      {nameOf(supplier)}
                     </SelectItem>
                   ))}
                 </SelectContent>

@@ -4,7 +4,7 @@
 
 A browser app for chemical product safety work, built on the [Chemilva](https://github.com/kent-tokyo/chemilva) engine. Data stays in your browser. It does not certify legal compliance.
 
-Version 0.5.0 (Phase 05): SDS drafts with 16 sections from an issued product version, consistency checks, JSON and MHLW exchange formats, A4 print to PDF, comparison of up to two plans against a product version, GHS classification support from your own datasets, and substance search, checks against Japanese regulation lists, batch checks, and versioned suppliers, materials and products. Composition totals are not available until the engine can expand formulations (chemilva#40). Labels and later functions come in later phases ([plan](docs/plan.md), Japanese).
+Version 0.5.1: custom fields and names per language on suppliers, materials, products and substances; SDS drafts with 16 sections from an issued product version, consistency checks, JSON and MHLW exchange formats, A4 print to PDF, comparison of up to two plans against a product version, GHS classification support from your own datasets, and substance search, checks against Japanese regulation lists, batch checks, and versioned suppliers, materials and products. Composition totals are not available until the engine can expand formulations (chemilva#40). Labels and later functions come in later phases ([plan](docs/plan.md), Japanese).
 
 ## Run it
 
@@ -38,6 +38,8 @@ npm run test:e2e
 8. **Engine**: **Settings → Run engine check** looks up CAS 71-43-2 with the bundled WASM.
 
 **Formulations**: under **Materials** or **Products**, create a record and add lines, or paste rows such as `108-88-3\t70` or `M-001\t60-70\t%\tmass\tSDS p.3`. **Issue this version** freezes it. After revising a material, **Where used** drafts a switch for each product.
+
+**Custom fields and names**: on a master list, **Custom fields** adds fields named in English, Japanese or Chinese. In a record, **Names in other languages** sets the name shown in each UI or document language.
 
 **Compare**: on a product with an issued version, **Compare formulations** starts plan A or B. Import GHS data under **GHS data**, confirm a record for each substance, then adopt a plan as a new version. Products that contain materials are not evaluated yet.
 

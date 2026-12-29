@@ -1,3 +1,4 @@
+import { nameOf } from '@/lib/names'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -177,7 +178,7 @@ export function Results({ columns, context, asOf }: { columns: Column[]; context
                                     : undefined
                                 return (
                                   <p key={c.component_id + c.category}>
-                                    {substance?.name ?? t('formulation.unknownPart')}: {c.category}
+                                    {substance ? nameOf(substance) : t('formulation.unknownPart')}: {c.category}
                                   </p>
                                 )
                               })}
