@@ -9,7 +9,7 @@ export function BackupContents() {
   const { workspace } = useStudio()
   const counts = useLiveQuery(async () => {
     const db = databases[workspace]
-    const [projects, substances, formulations, originals, documents, customers, sds, labels] = await Promise.all([
+    const [projects, substances, formulations, originals, documents, customers, sds, labels, containers, works] = await Promise.all([
       db.projects.count(),
       db.substances.count(),
       db.revisions.count(),
@@ -18,8 +18,10 @@ export function BackupContents() {
       db.customerLists.count(),
       db.sdsRevisions.count(),
       db.labels.count(),
+      db.containers.count(),
+      db.works.count(),
     ])
-    return { projects, substances, formulations, originals, documents, customers, sds, labels }
+    return { projects, substances, formulations, originals, documents, customers, sds, labels, containers, works }
   }, [workspace])
   if (!counts) return null
   return (

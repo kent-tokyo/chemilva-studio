@@ -1,3 +1,4 @@
+import type { Movement, Unit, WorkFacts } from '@/lib/inventory/model'
 import { markStale } from './saveState'
 import type { Rule } from '@/lib/impact/model'
 import type { ReviewKind } from '@/lib/trade/schema'
@@ -361,6 +362,10 @@ export type StudioDb = Dexie & {
   assessments: EntityTable<Assessment, 'id'>
   customerLists: EntityTable<CustomerList, 'id'>
   tradeReviews: EntityTable<TradeReview, 'id'>
+  locations: EntityTable<Location, 'id'>
+  containers: EntityTable<Container, 'id'>
+  stockMoves: EntityTable<StockMove, 'id'>
+  works: EntityTable<Work, 'id'>
   labelTemplates: EntityTable<LabelTemplate, 'id'>
   fieldDefs: EntityTable<FieldDef, 'id'>
   sds: EntityTable<SdsRecord, 'id'>
@@ -376,6 +381,50 @@ export type StudioDb = Dexie & {
   projects: EntityTable<Project, 'id'>
   settings: EntityTable<Setting, 'key'>
   attachments: EntityTable<Attachment, 'id'>
+}
+
+export interface Location {
+  id: string
+  projectId: string
+  site: string
+  name: string
+  createdAt: string
+}
+
+export interface Container {
+  id: string
+  projectId: string
+  /** The container's own number, as printed on it. */
+  code: string
+  itemId: string
+  /** The product version that is in it. */
+  revisionId: string
+  lot: string
+  unit: Unit
+  expiresOn: string
+  createdAt: string
+}
+
+/** One movement; the stock is the sum of them, and none is ever changed. */
+export interface StockMove extends Movement {
+  id: string
+  projectId: string
+  containerId: string
+  requestId: string
+  note: string
+  at: string
+}
+
+export interface Work extends WorkFacts {
+  id: string
+  projectId: string
+  title: string
+  itemId: string
+  revisionId: string
+  unit: Unit
+  history: { at: string; measures: string; reviewer: string }[]
+  createdAt: string
+  updatedAt: string
 }
 
 export function createDb(name: string): StudioDb {
@@ -405,6 +454,12 @@ export function createDb(name: string): StudioDb {
   db.version(9).stores({ labels: 'id, projectId, sdsRevisionId', labelTemplates: 'id, projectId' })
   db.version(10).stores({ regDatasets: 'id, projectId', assessments: 'id, projectId', customerLists: 'id, projectId' })
   db.version(11).stores({ tradeReviews: 'id, projectId' })
+  db.version(12).stores({
+    locations: 'id, projectId, &[projectId+site+name]',
+    containers: 'id, projectId, itemId, &[projectId+code]',
+    stockMoves: 'id, projectId, containerId',
+    works: 'id, projectId, itemId',
+  })
   // A newer build in another tab upgrades the database: this one can no longer write.
   db.on('versionchange', markStale)
   return db
@@ -416,6 +471,6 @@ export const databases: Record<Workspace, StudioDb> = {
   demo: createDb('chemilva-studio-demo'),
 }
 
-export function newId(kind: 'prj' | 'att' | 'sub' | 'sup' | 'itm' | 'rev' | 'scn' | 'ghs' | 'rvw' | 'sds' | 'sdv' | 'fld' | 'rcv' | 'mst' | 'mrc' | 'lbl' | 'tpl' | 'rds' | 'asm' | 'cst' | 'trv', workspace: Workspace = 'real'): string {
+export function newId(kind: 'prj' | 'att' | 'sub' | 'sup' | 'itm' | 'rev' | 'scn' | 'ghs' | 'rvw' | 'sds' | 'sdv' | 'fld' | 'rcv' | 'mst' | 'mrc' | 'lbl' | 'tpl' | 'rds' | 'asm' | 'cst' | 'trv' | 'loc' | 'cnt' | 'mov' | 'wrk', workspace: Workspace = 'real'): string {
   return `${workspace === 'demo' ? 'demo_' : ''}${kind}_${crypto.randomUUID()}`
 }
