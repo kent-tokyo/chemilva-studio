@@ -10,6 +10,7 @@ import { Field, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { databases } from '@/lib/db/db'
 import { setWorkspace } from '@/lib/db/repo'
+import { download } from '@/lib/io/download'
 import { tracked } from '@/lib/db/saveState'
 import {
   BackupError,
@@ -29,16 +30,12 @@ export function BackupSection() {
   const [error, setError] = useState<BackupErrorCode | 'export' | null>(null)
   const [busy, setBusy] = useState(false)
 
-  const download = async () => {
+  const exportFile = async () => {
     setError(null)
     try {
       const backup = await exportBackup(databases[workspace], version)
-      const url = URL.createObjectURL(new Blob([JSON.stringify(backup)], { type: 'application/json' }))
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `chemilva-studio-${workspace === 'demo' ? 'sample-' : ''}${backup.createdAt.slice(0, 10)}.json`
-      link.click()
-      setTimeout(() => URL.revokeObjectURL(url), 1000)
+      const name = `chemilva-studio-${workspace === 'demo' ? 'sample-' : ''}${backup.createdAt.slice(0, 10)}.json`
+      download(JSON.stringify(backup), 'application/json', name)
       toast.success(t('settings.exported'))
     } catch {
       setError('export')
@@ -77,7 +74,7 @@ export function BackupSection() {
         {t('settings.backup')}
       </h2>
       <p className="text-muted-foreground text-sm">{t('settings.backupHelp')}</p>
-      <Button variant="outline" className="justify-self-start" onClick={() => void download()}>
+      <Button variant="outline" className="justify-self-start" onClick={() => void exportFile()}>
         <Download aria-hidden />
         {t('settings.export')}
       </Button>

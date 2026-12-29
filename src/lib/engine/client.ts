@@ -1,62 +1,77 @@
 import engine from '@kent-tokyo/chemilva/package.json'
-import { lookupSchema, type EngineRequest, type EngineResponse, type Labels, type Lookup } from './schema'
+import type { Query } from './cas'
+import type {
+  EngineCall,
+  EngineResponse,
+  LabelMap,
+  Lookup,
+  ScreenItem,
+  ScreenOutcome,
+} from './schema'
 
 export const engineVersion: string = engine.version
 
-export interface LookupResult {
-  result: Lookup
-  statusLabels: Labels
-  reasonLabels: Labels[]
-}
-
-export class StaleRequest extends Error {}
+type Pending = { resolve: (value: { data: unknown; labels: LabelMap }) => void; reject: (error: Error) => void }
 
 let worker: Worker | undefined
-let latest = 0
-let cancel: (() => void) | undefined
+let nextId = 0
+const pending = new Map<number, Pending>()
 
-function dispose() {
+/** A failed load is cached by the worker's module loader, so the next call starts a new one. */
+function dispose(error: Error) {
   worker?.terminate()
   worker = undefined
+  const waiting = [...pending.values()]
+  pending.clear()
+  waiting.forEach((p) => p.reject(error))
 }
 
-/** A newer call supersedes an older one, whose answer is discarded. */
-export function lookup(input: Omit<EngineRequest, 'id'>, timeoutMs = 60_000): Promise<LookupResult> {
-  cancel?.()
-  const id = ++latest
-  worker ??= new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
-  const current = worker
+function start() {
+  const created = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
+  created.onerror = () => dispose(new Error('engine worker failed'))
+  created.onmessage = (event: MessageEvent<EngineResponse>) => {
+    const response = event.data
+    const request = pending.get(response.id)
+    if (!request) return
+    if (!response.ok) return dispose(new Error(response.message))
+    pending.delete(response.id)
+    request.resolve(response)
+  }
+  return created
+}
 
+/** Callers that can be superseded keep their own sequence number and drop old answers. */
+function call(request: EngineCall, timeoutMs = 60_000): Promise<{ data: unknown; labels: LabelMap }> {
+  const id = ++nextId
+  worker ??= start()
   return new Promise((resolve, reject) => {
-    const finish = () => {
-      clearTimeout(timer)
-      current.onmessage = null
-      current.onerror = null
-      cancel = undefined
-    }
-    // A failed load is cached by the worker's module loader, so start again with a new one.
-    const fail = (error: Error) => {
-      finish()
-      dispose()
-      reject(error)
-    }
-    const timer = setTimeout(() => fail(new Error('engine timeout')), timeoutMs)
-    cancel = () => {
-      finish()
-      reject(new StaleRequest())
-    }
-    current.onerror = () => fail(new Error('engine worker failed'))
-    current.onmessage = (event: MessageEvent<EngineResponse>) => {
-      const response = event.data
-      if (response.id !== id) return
-      if (!response.ok) return fail(new Error(response.message))
-      finish()
-      resolve({
-        result: lookupSchema.parse(JSON.parse(response.json)),
-        statusLabels: response.statusLabels,
-        reasonLabels: response.reasonLabels,
-      })
-    }
-    current.postMessage({ id, ...input } satisfies EngineRequest)
+    const timer = setTimeout(() => dispose(new Error('engine timeout')), timeoutMs)
+    pending.set(id, {
+      resolve: (value) => {
+        clearTimeout(timer)
+        resolve(value)
+      },
+      reject: (error) => {
+        clearTimeout(timer)
+        reject(error)
+      },
+    })
+    worker!.postMessage({ id, ...request })
   })
+}
+
+// The worker validates everything against the schemas before answering.
+export async function lookup(query: Query, jurisdiction: string, asOf: string) {
+  const { data, labels } = await call({ type: 'lookup', query, jurisdiction, asOf })
+  return { result: data as Lookup, labels }
+}
+
+export async function listLaws() {
+  const { data, labels } = await call({ type: 'laws' })
+  return { laws: data as string[], labels }
+}
+
+export async function screen(items: ScreenItem[], laws: string[], asOf: string) {
+  const { data, labels } = await call({ type: 'screen', items, laws, asOf })
+  return { outcomes: data as ScreenOutcome[], labels }
 }

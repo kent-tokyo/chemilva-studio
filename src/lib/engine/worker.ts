@@ -1,23 +1,41 @@
-import init, { regulatory_label, regulatory_lookup_json } from '@kent-tokyo/chemilva'
+import init, { regulatory_lookup_json } from '@kent-tokyo/chemilva'
 import wasmUrl from '@kent-tokyo/chemilva/chemilva_wasm_bg.wasm?url'
-import { lookupSchema, type EngineRequest, type EngineResponse, type Labels } from './schema'
+import { lookupSchema, type EngineRequest, type EngineResponse } from './schema'
+import { availableLaws, labelsFor, screenItems } from './screen'
 
 let ready: Promise<unknown> | undefined
 
-function labels(code: string): Labels {
-  const label = (lang: string) => regulatory_label(code, lang) ?? code
-  return { en: label('en'), ja: label('ja'), 'zh-CN': label('zh-cn') }
+function run(request: EngineRequest): { data: unknown; codes: string[] } {
+  switch (request.type) {
+    case 'laws': {
+      const laws = availableLaws()
+      return { data: laws, codes: laws }
+    }
+    case 'lookup': {
+      const json = regulatory_lookup_json(JSON.stringify(request.query), request.jurisdiction, request.asOf)
+      const result = lookupSchema.parse(JSON.parse(json))
+      return { data: result, codes: [result.status, ...result.reasons] }
+    }
+    case 'screen': {
+      const outcomes = screenItems(request.items, request.laws, request.asOf)
+      const codes = outcomes.flatMap((o) =>
+        o.ok
+          ? o.results.flatMap((r) => [r.law, r.status, ...r.reasons, ...r.matches.map((m) => m.designation)])
+          : [],
+      )
+      return { data: outcomes, codes }
+    }
+  }
 }
 
 self.onmessage = async (event: MessageEvent<EngineRequest>) => {
-  const { id, query, jurisdiction, asOf } = event.data
+  const { id } = event.data
   let response: EngineResponse
   try {
     ready ??= init({ module_or_path: wasmUrl })
     await ready
-    const json = regulatory_lookup_json(JSON.stringify(query), jurisdiction, asOf)
-    const result = lookupSchema.parse(JSON.parse(json))
-    response = { id, ok: true, json, statusLabels: labels(result.status), reasonLabels: result.reasons.map(labels) }
+    const { data, codes } = run(event.data)
+    response = { id, ok: true, data, labels: labelsFor(codes) }
   } catch (error) {
     ready = undefined
     response = { id, ok: false, message: String(error) }

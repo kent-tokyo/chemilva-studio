@@ -1,4 +1,4 @@
-import { ChevronsUpDown, FlaskConical, FolderKanban, FolderPlus, Settings } from 'lucide-react'
+import { Atom, ChevronsUpDown, FlaskConical, FolderKanban, FolderPlus, ListChecks, Scale, Settings } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -31,6 +31,9 @@ export function AppSidebar() {
   const { workspace, projects, active, createProject, renameProject } = useStudio()
   const items = [
     { to: '/', label: t('nav.home'), icon: FolderKanban },
+    { to: '/substances', label: t('nav.substances'), icon: Atom },
+    { to: '/regulations', label: t('nav.regulations'), icon: Scale },
+    { to: '/imports', label: t('nav.imports'), icon: ListChecks },
     { to: '/settings', label: t('nav.settings'), icon: Settings },
   ]
 

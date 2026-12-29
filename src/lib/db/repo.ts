@@ -46,6 +46,28 @@ export async function selectProject(workspace: Workspace, id: string) {
   await tracked(() => databases[workspace].settings.put({ key: 'activeProjectId', value: id }))
 }
 
+export class DuplicateSubstance extends Error {}
+
+export async function registerSubstance(
+  workspace: Workspace,
+  input: { projectId: string; cas: string; name: string; inputText: string },
+) {
+  const db = databases[workspace]
+  try {
+    await tracked(() =>
+      db.substances.add({
+        ...input,
+        name: input.name.trim(),
+        id: newId('sub', workspace),
+        createdAt: new Date().toISOString(),
+      }),
+    )
+  } catch (error) {
+    if ((error as Error).name === 'ConstraintError') throw new DuplicateSubstance()
+    throw error
+  }
+}
+
 export async function openSample(name: string) {
   if ((await databases.demo.projects.count()) === 0) await createProject('demo', name)
   await setWorkspace('demo')

@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Check, CircleAlert, Search } from 'lucide-react'
-import { useCallback, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -14,13 +14,25 @@ import { Spinner } from '@/components/ui/spinner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { HomePage } from '@/features/projects/HomePage'
 import { ProjectDialog, type ProjectDialogState } from '@/features/projects/ProjectDialog'
-import { SettingsPage } from '@/features/settings/SettingsPage'
 import { databases, type Project, type Workspace } from '@/lib/db/db'
 import { setWorkspace } from '@/lib/db/repo'
 import { useSaveState } from '@/lib/db/saveState'
 import { AppSidebar } from './AppSidebar'
 import { CommandMenu } from './CommandMenu'
 import { StudioContext, type Studio } from './context'
+
+// Loaded when first opened, to keep the first screen small.
+const SubstancesPage = lazy(() => import('@/features/substances/SubstancesPage').then((m) => ({ default: m.SubstancesPage })))
+const RegulationsPage = lazy(() => import('@/features/regulations/RegulationsPage').then((m) => ({ default: m.RegulationsPage })))
+const ImportsPage = lazy(() => import('@/features/imports/ImportsPage').then((m) => ({ default: m.ImportsPage })))
+const SettingsPage = lazy(() => import('@/features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })))
+
+const titles = {
+  '/substances': 'nav.substances',
+  '/regulations': 'nav.regulations',
+  '/imports': 'nav.imports',
+  '/settings': 'nav.settings',
+} as const
 
 function SaveBadge() {
   const { t } = useTranslation()
@@ -69,7 +81,7 @@ export function App() {
 
   if (!studio) return <p className="p-6">{t('common.loading')}</p>
 
-  const page = pathname === '/settings' ? t('nav.settings') : t('nav.home')
+  const page = t(titles[pathname as keyof typeof titles] ?? 'nav.home')
 
   return (
     <StudioContext value={studio}>
@@ -113,11 +125,16 @@ export function App() {
                   </AlertDescription>
                 </Alert>
               )}
-              <Routes>
-                <Route path="/" element={<HomePage />} />
-                <Route path="/settings" element={<SettingsPage />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
+              <Suspense fallback={<p>{t('common.loading')}</p>}>
+                <Routes>
+                  <Route path="/" element={<HomePage />} />
+                  <Route path="/substances" element={<SubstancesPage />} />
+                  <Route path="/regulations" element={<RegulationsPage />} />
+                  <Route path="/imports" element={<ImportsPage />} />
+                  <Route path="/settings" element={<SettingsPage />} />
+                  <Route path="*" element={<Navigate to="/" replace />} />
+                </Routes>
+              </Suspense>
             </div>
           </SidebarInset>
           <CommandMenu open={commandOpen} onOpenChange={setCommandOpen} />

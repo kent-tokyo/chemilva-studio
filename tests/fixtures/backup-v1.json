@@ -1,0 +1,49 @@
+{
+  "format": "chemilva-studio-backup",
+  "formatVersion": 1,
+  "createdAt": "2026-12-29T11:47:13.411Z",
+  "appVersion": "0.1.0",
+  "records": {
+    "projects": [
+      {
+        "id": "prj_v1",
+        "name": "Made by 0.1.0",
+        "createdAt": "2026-12-29T00:00:00.000Z",
+        "updatedAt": "2026-12-29T00:00:00.000Z"
+      }
+    ],
+    "settings": [
+      {
+        "key": "language",
+        "value": "ja"
+      }
+    ],
+    "attachments": [
+      {
+        "id": "att_v1",
+        "projectId": "prj_v1",
+        "name": "a.txt",
+        "mimeType": "text/plain",
+        "size": 13,
+        "sha256": "c5ac90d36bd93538cac8d18201b4ef8236c53114a6c06a2d83cfe6d858c929cd",
+        "dataBase64": "djEgYXR0YWNobWVudA=="
+      }
+    ]
+  },
+  "manifest": {
+    "projects": 1,
+    "settings": 1,
+    "attachments": [
+      {
+        "id": "att_v1",
+        "name": "a.txt",
+        "size": 13,
+        "sha256": "c5ac90d36bd93538cac8d18201b4ef8236c53114a6c06a2d83cfe6d858c929cd"
+      }
+    ]
+  },
+  "integrity": {
+    "algorithm": "SHA-256",
+    "digest": "8b5e0d33db984df9222bb03653af213ce97da5a854a5c5c411a91a87064d854a"
+  }
+}
