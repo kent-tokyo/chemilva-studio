@@ -1,3 +1,4 @@
+import type { Rule } from '@/lib/impact/model'
 import type { LabelElement, Paper } from '@/lib/label/model'
 import Dexie, { type EntityTable, type Table } from 'dexie'
 import type { Basis, Line } from '@/lib/composition/model'
@@ -165,6 +166,66 @@ export interface LabelTemplate {
   elements: LabelElement[]
 }
 
+/** Editions of a regulation list, as imported. */
+export interface RegDataset {
+  id: string
+  projectId: string
+  name: string
+  /** The engine's registry snapshot array, as text. */
+  json: string
+  importedAt: string
+}
+
+export interface AssessedProduct {
+  itemId: string
+  code: string
+  name: string
+  kind: ItemKind
+  /** 'review' when a change reaches it; 'unjudged' when something in it is not disclosed. */
+  status: 'review' | 'unjudged'
+  /** Indexes into the assessment's changes, with each way the substance gets in. */
+  hits: { change: number; route: string }[]
+  sds: { id: string; title: string; number: number }[]
+  labels: { id: string; name: string }[]
+  note: string
+  done: boolean
+  history: { at: string; done: boolean; note: string }[]
+}
+
+/** One comparison of two editions, kept with what it found. A new one never replaces it. */
+export interface Assessment {
+  id: string
+  projectId: string
+  createdAt: string
+  previousName: string
+  currentName: string
+  previousSources: string[]
+  currentSources: string[]
+  asOf: string
+  engineVersion: string
+  /** Set only when a person confirmed against the publisher that this is an amendment. */
+  amendment: { url: string; checkedOn: string } | null
+  changes: {
+    law: string
+    kind: 'added' | 'removed' | 'modified'
+    legalName: string
+    cas: string[]
+    manual: boolean
+    from: string
+    until: string
+  }[]
+  products: AssessedProduct[]
+}
+
+export interface CustomerList {
+  id: string
+  projectId: string
+  customer: string
+  name: string
+  rules: Rule[]
+  importedAt: string
+}
+
 export interface SdsRecord {
   id: string
   projectId: string
@@ -280,6 +341,9 @@ export type StudioDb = Dexie & {
   itemLinks: Table<ItemLink, [string, string]>
   received: EntityTable<ReceivedDoc, 'id'>
   labels: EntityTable<LabelRecord, 'id'>
+  regDatasets: EntityTable<RegDataset, 'id'>
+  assessments: EntityTable<Assessment, 'id'>
+  customerLists: EntityTable<CustomerList, 'id'>
   labelTemplates: EntityTable<LabelTemplate, 'id'>
   fieldDefs: EntityTable<FieldDef, 'id'>
   sds: EntityTable<SdsRecord, 'id'>
@@ -322,6 +386,7 @@ export function createDb(name: string): StudioDb {
     itemLinks: '[itemId+masterId], itemId, projectId',
   })
   db.version(9).stores({ labels: 'id, projectId, sdsRevisionId', labelTemplates: 'id, projectId' })
+  db.version(10).stores({ regDatasets: 'id, projectId', assessments: 'id, projectId', customerLists: 'id, projectId' })
   return db
 }
 
@@ -331,6 +396,6 @@ export const databases: Record<Workspace, StudioDb> = {
   demo: createDb('chemilva-studio-demo'),
 }
 
-export function newId(kind: 'prj' | 'att' | 'sub' | 'sup' | 'itm' | 'rev' | 'scn' | 'ghs' | 'rvw' | 'sds' | 'sdv' | 'fld' | 'rcv' | 'mst' | 'mrc' | 'lbl' | 'tpl', workspace: Workspace = 'real'): string {
+export function newId(kind: 'prj' | 'att' | 'sub' | 'sup' | 'itm' | 'rev' | 'scn' | 'ghs' | 'rvw' | 'sds' | 'sdv' | 'fld' | 'rcv' | 'mst' | 'mrc' | 'lbl' | 'tpl' | 'rds' | 'asm' | 'cst', workspace: Workspace = 'real'): string {
   return `${workspace === 'demo' ? 'demo_' : ''}${kind}_${crypto.randomUUID()}`
 }

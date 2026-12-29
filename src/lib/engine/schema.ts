@@ -180,7 +180,24 @@ export const sdsDiffSchema = z.object({
 })
 export type SdsChange = z.infer<typeof sdsDiffSchema>['changes'][number]
 
+export const assessmentSchema = z.object({
+  changes: z.array(
+    z.object({
+      law: z.string(),
+      entry_id: z.string(),
+      kind: z.enum(['added', 'removed', 'modified']),
+      legal_name: z.string(),
+      cas_numbers: z.array(z.string()),
+    }),
+  ),
+  manual: z.array(z.number()),
+  affected: z.array(z.object({ document_id: z.string(), component_id: z.string(), change: z.number() })),
+})
+export type RawAssessment = z.infer<typeof assessmentSchema>
+
 export type EngineCall =
+  | { type: 'assess'; documents: string; previous: string; current: string }
+  | { type: 'snapshots'; json: string }
   | { type: 'sdsCompare'; before: string; after: string }
   | { type: 'sdsValidate' | 'sdsRoundtrip' | 'sdsToMhlw' | 'sdsFromMhlw'; json: string }
   | { type: 'lookup'; query: Query; jurisdiction: string; asOf: string }

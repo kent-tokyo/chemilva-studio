@@ -49,7 +49,14 @@ const LabelsPage = lazy(() => import('@/features/labels/LabelsPage').then((m) =>
 const LabelPage = lazy(() => import('@/features/labels/LabelPage').then((m) => ({ default: m.LabelPage })))
 const LabelPrintPage = lazy(() => import('@/features/labels/LabelPrintPage').then((m) => ({ default: m.LabelPrintPage })))
 
+const DatasetsPage = lazy(() => import('@/features/impact/DatasetsPage').then((m) => ({ default: m.DatasetsPage })))
+const ImpactListPage = lazy(() => import('@/features/impact/ImpactListPage').then((m) => ({ default: m.ImpactListPage })))
+const ImpactPage = lazy(() => import('@/features/impact/ImpactPage').then((m) => ({ default: m.ImpactPage })))
+const CustomerListsPage = lazy(() => import('@/features/impact/CustomerListsPage').then((m) => ({ default: m.CustomerListsPage })))
+
 const titles = {
+  '/impact': 'nav.impact',
+  '/customer-lists': 'nav.customerLists',
   '/labels': 'nav.labels',
   '/sds': 'nav.sds',
   '/ghs': 'nav.ghs',
@@ -110,7 +117,11 @@ export function App() {
 
   if (!studio) return <p className="p-6">{t('common.loading')}</p>
 
-  const page = pathname.startsWith('/sds/inbox') ? t('nav.received') : t(titles[`/${pathname.split('/')[1]}` as keyof typeof titles] ?? 'nav.home')
+  const page = pathname.startsWith('/sds/inbox')
+    ? t('nav.received')
+    : pathname === '/regulations/datasets'
+      ? t('nav.datasets')
+      : t(titles[`/${pathname.split('/')[1]}` as keyof typeof titles] ?? 'nav.home')
 
   return (
     <StudioContext value={studio}>
@@ -179,6 +190,10 @@ export function App() {
                   <Route path="/labels/:id/print" element={<LabelPrintPage />} />
                   <Route path="/ghs" element={<GhsPage />} />
                   <Route path="/regulations" element={<RegulationsPage />} />
+                  <Route path="/regulations/datasets" element={<DatasetsPage />} />
+                  <Route path="/impact" element={<ImpactListPage />} />
+                  <Route path="/impact/:id" element={<ImpactPage />} />
+                  <Route path="/customer-lists" element={<CustomerListsPage />} />
                   <Route path="/imports" element={<ImportsPage />} />
                   <Route path="/settings" element={<SettingsPage />} />
                   <Route path="*" element={<Navigate to="/" replace />} />
