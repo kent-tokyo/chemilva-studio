@@ -17,6 +17,8 @@ test('no serious accessibility violation on any main screen', async ({ page }) =
   for (const route of routes) {
     await page.goto(route)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    // Colours are judged at rest: a button that has just been enabled is still fading in.
+    await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' })
     const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
     for (const v of violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')) {
       found.push(`${route} ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)
