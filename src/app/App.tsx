@@ -34,7 +34,13 @@ const ItemPage = lazy(() => import('@/features/items/ItemPage').then((m) => ({ d
 const ScenariosPage = lazy(() => import('@/features/scenarios/ScenariosPage').then((m) => ({ default: m.ScenariosPage })))
 const GhsPage = lazy(() => import('@/features/scenarios/GhsPage').then((m) => ({ default: m.GhsPage })))
 
+const SdsListPage = lazy(() => import('@/features/sds/SdsListPage').then((m) => ({ default: m.SdsListPage })))
+const SdsNewPage = lazy(() => import('@/features/sds/SdsNewPage').then((m) => ({ default: m.SdsNewPage })))
+const SdsEditPage = lazy(() => import('@/features/sds/SdsEditPage').then((m) => ({ default: m.SdsEditPage })))
+const SdsPrintPage = lazy(() => import('@/features/sds/SdsPrintPage').then((m) => ({ default: m.SdsPrintPage })))
+
 const titles = {
+  '/sds': 'nav.sds',
   '/ghs': 'nav.ghs',
   '/suppliers': 'nav.suppliers',
   '/materials': 'nav.materials',
@@ -98,9 +104,11 @@ export function App() {
     <StudioContext value={studio}>
       <TooltipProvider>
         <SidebarProvider>
-          <AppSidebar />
+          <div className="contents print:hidden">
+            <AppSidebar />
+          </div>
           <SidebarInset className="min-w-0">
-            <header className="flex h-14 items-center gap-2 border-b px-3">
+            <header className="flex h-14 items-center gap-2 border-b px-3 print:hidden">
               <SidebarTrigger />
               <Separator orientation="vertical" className="h-5! self-center!" />
               <Breadcrumb aria-label={t('a11y.breadcrumb')} className="min-w-0 flex-1">
@@ -125,9 +133,9 @@ export function App() {
                 <kbd className="text-muted-foreground text-xs max-md:hidden">⌘K / Ctrl+K</kbd>
               </Button>
             </header>
-            <div className="grid min-w-0 gap-4 p-4 md:p-6">
+            <div className="grid min-w-0 gap-4 p-4 md:p-6 print:block print:p-0">
               {studio.workspace === 'demo' && (
-                <Alert>
+                <Alert className="print:hidden">
                   <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
                     {t('sample.banner')}
                     <Button variant="outline" size="sm" onClick={() => void setWorkspace('real').catch(() => undefined)}>
@@ -146,6 +154,10 @@ export function App() {
                   <Route path="/products" element={<ItemsPage kind="product" />} />
                   <Route path="/products/:id" element={<ItemPage kind="product" />} />
                   <Route path="/products/:id/scenarios" element={<ScenariosPage />} />
+                  <Route path="/sds" element={<SdsListPage />} />
+                  <Route path="/sds/new" element={<SdsNewPage />} />
+                  <Route path="/sds/:id/edit" element={<SdsEditPage />} />
+                  <Route path="/sds/:id/print/:revisionId" element={<SdsPrintPage />} />
                   <Route path="/ghs" element={<GhsPage />} />
                   <Route path="/regulations" element={<RegulationsPage />} />
                   <Route path="/imports" element={<ImportsPage />} />

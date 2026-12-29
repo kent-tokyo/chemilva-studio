@@ -1,0 +1,102 @@
+{
+ "format": "chemilva-studio-backup",
+ "formatVersion": 4,
+ "createdAt": "2026-12-29T13:40:22.342Z",
+ "appVersion": "0.4.0",
+ "records": {
+  "projects": [
+   {
+    "id": "prj_a",
+    "name": "Four",
+    "createdAt": "2026-12-29T00:00:00.000Z",
+    "updatedAt": "2026-12-29T00:00:00.000Z"
+   }
+  ],
+  "settings": [],
+  "substances": [
+   {
+    "id": "sub_a",
+    "projectId": "prj_a",
+    "cas": "108-88-3",
+    "name": "toluene",
+    "inputText": "108-88-3",
+    "createdAt": "2026-12-29T00:00:00.000Z"
+   }
+  ],
+  "suppliers": [],
+  "items": [
+   {
+    "id": "itm_a",
+    "projectId": "prj_a",
+    "kind": "product",
+    "code": "P-1",
+    "name": "Thinner",
+    "supplierId": null,
+    "archived": false,
+    "createdAt": "2026-12-29T00:00:00.000Z",
+    "updatedAt": "2026-12-29T00:00:00.000Z"
+   }
+  ],
+  "revisions": [
+   {
+    "id": "rev_a",
+    "projectId": "prj_a",
+    "itemId": "itm_a",
+    "number": 1,
+    "status": "issued",
+    "basis": "mass_percent",
+    "note": "",
+    "createdAt": "2026-12-29T00:00:00.000Z",
+    "issuedAt": "2026-12-29T00:00:00.000Z",
+    "lines": [
+     {
+      "id": "l1",
+      "component": {
+       "kind": "substance",
+       "substanceId": "sub_a"
+      },
+      "amount": {
+       "type": "exact",
+       "value": "100"
+      },
+      "unit": "percent",
+      "basis": "mass_percent",
+      "source": ""
+     }
+    ]
+   }
+  ],
+  "scenarios": [],
+  "ghsDatasets": [],
+  "reviews": [],
+  "inputs": [
+   {
+    "itemId": "itm_a",
+    "projectId": "prj_a",
+    "complete": true,
+    "state": "solid_or_liquid",
+    "viscosity": "",
+    "facts": {},
+    "factSource": ""
+   }
+  ],
+  "attachments": []
+ },
+ "manifest": {
+  "projects": 1,
+  "settings": 0,
+  "substances": 1,
+  "suppliers": 0,
+  "items": 1,
+  "revisions": 1,
+  "scenarios": 0,
+  "ghsDatasets": 0,
+  "reviews": 0,
+  "inputs": 1,
+  "attachments": []
+ },
+ "integrity": {
+  "algorithm": "SHA-256",
+  "digest": "4bf2a7d295790e2d09deea5d424791a9c79d8a1e1d78c670b7a515770b9e9fd6"
+ }
+}

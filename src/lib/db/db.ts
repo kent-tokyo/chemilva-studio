@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type { Basis, Line } from '@/lib/composition/model'
+import type { SdsDocument } from '@/lib/sds/model'
 
 export type Workspace = 'real' | 'demo'
 
@@ -125,7 +126,39 @@ export interface EvaluationInput {
   factSource: string
 }
 
+/** One SDS of a product. Its content lives in the revisions. */
+export interface SdsRecord {
+  id: string
+  projectId: string
+  itemId: string
+  title: string
+  createdAt: string
+  updatedAt: string
+}
+
+/** A draft can change; an issued revision never does. */
+export interface SdsRevision {
+  id: string
+  projectId: string
+  sdsId: string
+  /** The product revision the candidates were taken from. */
+  productRevisionId: string
+  number: number
+  status: 'draft' | 'issued'
+  /** Why this revision was made. */
+  reason: string
+  document: SdsDocument
+  /** Candidate keys the author changed by hand. */
+  manual: string[]
+  /** A data URL, kept with the revision so an issued print does not change. */
+  logo: string
+  createdAt: string
+  issuedAt: string | null
+}
+
 export type StudioDb = Dexie & {
+  sds: EntityTable<SdsRecord, 'id'>
+  sdsRevisions: EntityTable<SdsRevision, 'id'>
   scenarios: EntityTable<Scenario, 'id'>
   ghsDatasets: EntityTable<GhsDataset, 'id'>
   reviews: EntityTable<SubstanceReview, 'id'>
@@ -155,6 +188,7 @@ export function createDb(name: string): StudioDb {
     reviews: 'id, projectId, &[projectId+substanceId]',
     inputs: 'itemId, projectId',
   })
+  db.version(5).stores({ sds: 'id, projectId', sdsRevisions: 'id, projectId, sdsId, productRevisionId' })
   return db
 }
 
@@ -164,6 +198,6 @@ export const databases: Record<Workspace, StudioDb> = {
   demo: createDb('chemilva-studio-demo'),
 }
 
-export function newId(kind: 'prj' | 'att' | 'sub' | 'sup' | 'itm' | 'rev' | 'scn' | 'ghs' | 'rvw', workspace: Workspace = 'real'): string {
+export function newId(kind: 'prj' | 'att' | 'sub' | 'sup' | 'itm' | 'rev' | 'scn' | 'ghs' | 'rvw' | 'sds' | 'sdv', workspace: Workspace = 'real'): string {
   return `${workspace === 'demo' ? 'demo_' : ''}${kind}_${crypto.randomUUID()}`
 }

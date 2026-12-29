@@ -1,9 +1,10 @@
 import { z } from 'zod'
 import { bases, lineSchema } from '@/lib/composition/model'
-import { newId, type EvaluationInput, type GhsDataset, type Scenario, type SubstanceReview, type Attachment, type Project, type StudioDb, type Substance } from '@/lib/db/db'
+import { documentSchema } from '@/lib/sds/model'
+import { newId, type EvaluationInput, type GhsDataset, type Scenario, type SdsRecord, type SdsRevision, type SubstanceReview, type Attachment, type Project, type StudioDb, type Substance } from '@/lib/db/db'
 
 export const BACKUP_FORMAT = 'chemilva-studio-backup'
-export const BACKUP_VERSION = 4
+export const BACKUP_VERSION = 5
 export const MAX_BACKUP_BYTES = 50 * 1024 * 1024
 
 export type BackupErrorCode =
@@ -131,6 +132,29 @@ const inputSchema = z.strictObject({
   factSource: z.string().max(1000),
 })
 
+const sdsSchema = z.strictObject({
+  id,
+  projectId: id,
+  itemId: id,
+  title: z.string().min(1).max(300),
+  createdAt: stamp,
+  updatedAt: stamp,
+})
+const sdsRevisionSchema = z.strictObject({
+  id,
+  projectId: id,
+  sdsId: id,
+  productRevisionId: id,
+  number: z.number().int().positive(),
+  status: z.enum(['draft', 'issued']),
+  reason: z.string().max(1000),
+  document: documentSchema,
+  manual: z.array(z.string().max(30)).max(40),
+  logo: z.string().max(1_000_000).regex(/^(data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+)?$/),
+  createdAt: stamp,
+  issuedAt: stamp.nullable(),
+})
+
 const recordsV1 = {
   projects: z.array(projectSchema),
   settings: z.array(settingSchema),
@@ -178,19 +202,28 @@ const backupV3 = z.strictObject({
   records: z.strictObject(recordsV3),
   manifest: z.strictObject(manifestV3),
 })
+const recordsV4 = {
+  ...recordsV3,
+  scenarios: z.array(scenarioSchema),
+  ghsDatasets: z.array(datasetSchema),
+  reviews: z.array(reviewSchema),
+  inputs: z.array(inputSchema),
+}
+const manifestV4 = { ...manifestV3, scenarios: size, ghsDatasets: size, reviews: size, inputs: size }
+/** Format 4 was written by 0.4.0, before SDS documents existed. */
 const backupV4 = z.strictObject({
   ...envelope,
-  formatVersion: z.literal(BACKUP_VERSION),
-  records: z.strictObject({
-    ...recordsV3,
-    scenarios: z.array(scenarioSchema),
-    ghsDatasets: z.array(datasetSchema),
-    reviews: z.array(reviewSchema),
-    inputs: z.array(inputSchema),
-  }),
-  manifest: z.strictObject({ ...manifestV3, scenarios: size, ghsDatasets: size, reviews: size, inputs: size }),
+  formatVersion: z.literal(4),
+  records: z.strictObject(recordsV4),
+  manifest: z.strictObject(manifestV4),
 })
-export type Backup = z.infer<typeof backupV4>
+const backupV5 = z.strictObject({
+  ...envelope,
+  formatVersion: z.literal(BACKUP_VERSION),
+  records: z.strictObject({ ...recordsV4, sds: z.array(sdsSchema), sdsRevisions: z.array(sdsRevisionSchema) }),
+  manifest: z.strictObject({ ...manifestV4, sds: size, sdsRevisions: size }),
+})
+export type Backup = z.infer<typeof backupV5>
 
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`
@@ -239,6 +272,8 @@ export async function exportBackup(db: StudioDb, appVersion: string): Promise<Ba
     db.ghsDatasets,
     db.reviews,
     db.inputs,
+    db.sds,
+    db.sdsRevisions,
   ]
   const [projects, settings, attachments, substances, suppliers, items, revisions, ...comparisons] = await db.transaction(
     'r',
@@ -256,9 +291,18 @@ export async function exportBackup(db: StudioDb, appVersion: string): Promise<Ba
         db.ghsDatasets.toArray(),
         db.reviews.toArray(),
         db.inputs.toArray(),
+        db.sds.toArray(),
+        db.sdsRevisions.toArray(),
       ]),
   )
-  const [scenarios, ghsDatasets, reviews, inputs] = comparisons as [Scenario[], GhsDataset[], SubstanceReview[], EvaluationInput[]]
+  const [scenarios, ghsDatasets, reviews, inputs, sds, sdsRevisions] = comparisons as [
+    Scenario[],
+    GhsDataset[],
+    SubstanceReview[],
+    EvaluationInput[],
+    SdsRecord[],
+    SdsRevision[],
+  ]
   const body: Omit<Backup, 'integrity'> = {
     format: BACKUP_FORMAT,
     formatVersion: BACKUP_VERSION,
@@ -275,6 +319,8 @@ export async function exportBackup(db: StudioDb, appVersion: string): Promise<Ba
       ghsDatasets,
       reviews,
       inputs,
+      sds,
+      sdsRevisions,
       attachments: attachments.map(({ data, ...meta }) => ({ ...meta, dataBase64: toBase64(data) })),
     },
     manifest: {
@@ -288,18 +334,20 @@ export async function exportBackup(db: StudioDb, appVersion: string): Promise<Ba
       ghsDatasets: ghsDatasets.length,
       reviews: reviews.length,
       inputs: inputs.length,
+      sds: sds.length,
+      sdsRevisions: sdsRevisions.length,
       attachments: attachments.map(({ id, name, size, sha256 }) => ({ id, name, size, sha256 })),
     },
   }
   return { ...body, integrity: { algorithm: 'SHA-256', digest: await digestOf(body) } }
 }
 
-type Parsed = z.infer<typeof backupV1> | z.infer<typeof backupV2> | z.infer<typeof backupV3> | Backup
+type Parsed = z.infer<typeof backupV1> | z.infer<typeof backupV2> | z.infer<typeof backupV3> | z.infer<typeof backupV4> | Backup
 
 /** Tables an older format did not have are empty. */
 function upgrade(parsed: Parsed): Backup {
   if (parsed.formatVersion === BACKUP_VERSION) return parsed as Backup
-  const added = ['substances', 'suppliers', 'items', 'revisions', 'scenarios', 'ghsDatasets', 'reviews', 'inputs']
+  const added = ['substances', 'suppliers', 'items', 'revisions', 'scenarios', 'ghsDatasets', 'reviews', 'inputs', 'sds', 'sdsRevisions']
   const records: Record<string, unknown> = { ...parsed.records }
   const manifest: Record<string, unknown> = { ...parsed.manifest }
   for (const table of added) {
@@ -311,7 +359,7 @@ function upgrade(parsed: Parsed): Backup {
 
 /** Every reference stays inside its own project and points at something in the file. */
 function formulationsLinked(records: Backup['records']): boolean {
-  const { projects, substances, suppliers, items, revisions, scenarios, ghsDatasets, reviews, inputs } = records
+  const { projects, substances, suppliers, items, revisions, scenarios, ghsDatasets, reviews, inputs, sds, sdsRevisions } = records
   const projectIds = new Set(projects.map((p) => p.id))
   const byId = <T extends { id: string }>(rows: T[]) => new Map(rows.map((row) => [row.id, row]))
   const [supplierMap, itemMap, revisionMap, substanceMap] = [byId(suppliers), byId(items), byId(revisions), byId(substances)]
@@ -322,6 +370,18 @@ function formulationsLinked(records: Backup['records']): boolean {
       if (component.kind === 'material') return revisionMap.get(component.revisionId)?.projectId === projectId
       return true
     })
+  const sdsMap = byId(sds)
+  if (
+    sdsMap.size !== sds.length ||
+    byId(sdsRevisions).size !== sdsRevisions.length ||
+    !distinct(sdsRevisions.map((r) => `${r.sdsId} ${r.number}`)) ||
+    !sds.every((s) => itemMap.get(s.itemId)?.projectId === s.projectId) ||
+    !sdsRevisions.every(
+      (r) => sdsMap.get(r.sdsId)?.projectId === r.projectId && revisionMap.get(r.productRevisionId)?.projectId === r.projectId,
+    )
+  ) {
+    return false
+  }
   return (
     scenarios.every(
       (s) =>
@@ -362,7 +422,7 @@ export async function parseBackup(text: string): Promise<Backup> {
   if (!head.success) throw new BackupError('notBackup')
   if (head.data.formatVersion > BACKUP_VERSION) throw new BackupError('futureVersion')
 
-  const schemas = { 1: backupV1, 2: backupV2, 3: backupV3, 4: backupV4 } as const
+  const schemas = { 1: backupV1, 2: backupV2, 3: backupV3, 4: backupV4, 5: backupV5 } as const
   const parsed = schemas[head.data.formatVersion as keyof typeof schemas]?.safeParse(raw)
   if (!parsed?.success) throw new BackupError('invalid')
   const { integrity, ...body } = parsed.data
@@ -395,6 +455,8 @@ export async function parseBackup(text: string): Promise<Backup> {
     backup.manifest.ghsDatasets !== backup.records.ghsDatasets.length ||
     backup.manifest.reviews !== backup.records.reviews.length ||
     backup.manifest.inputs !== backup.records.inputs.length ||
+    backup.manifest.sds !== backup.records.sds.length ||
+    backup.manifest.sdsRevisions !== backup.records.sdsRevisions.length ||
     !formulationsLinked(backup.records)
   ) {
     throw new BackupError('invalid')
@@ -505,6 +567,21 @@ export async function restoreBackup(db: StudioDb, backup: Backup): Promise<numbe
     itemId: itemIds.get(i.itemId)!,
     projectId: ids.get(i.projectId)!,
   }))
+  const sdsIds = remap(backup.records.sds, 'sds')
+  const sds = backup.records.sds.map((s) => ({
+    ...s,
+    id: sdsIds.get(s.id)!,
+    projectId: ids.get(s.projectId)!,
+    itemId: itemIds.get(s.itemId)!,
+  }))
+  // The document itself is restored byte for byte; only the links around it change.
+  const sdsRevisions = backup.records.sdsRevisions.map((r) => ({
+    ...r,
+    id: newId('sdv'),
+    projectId: ids.get(r.projectId)!,
+    sdsId: sdsIds.get(r.sdsId)!,
+    productRevisionId: revisionIds.get(r.productRevisionId)!,
+  }))
   try {
     const tables = [
       db.projects,
@@ -517,6 +594,8 @@ export async function restoreBackup(db: StudioDb, backup: Backup): Promise<numbe
       db.ghsDatasets,
       db.reviews,
       db.inputs,
+      db.sds,
+      db.sdsRevisions,
     ]
     await db.transaction('rw', tables, async () => {
       await db.projects.bulkAdd(projects)
@@ -529,6 +608,8 @@ export async function restoreBackup(db: StudioDb, backup: Backup): Promise<numbe
       await db.ghsDatasets.bulkAdd(ghsDatasets)
       await db.reviews.bulkAdd(reviews)
       await db.inputs.bulkAdd(inputs)
+      await db.sds.bulkAdd(sds)
+      await db.sdsRevisions.bulkAdd(sdsRevisions)
     })
   } catch (error) {
     throw new BackupError(isQuotaError(error) ? 'quota' : 'unknown')
