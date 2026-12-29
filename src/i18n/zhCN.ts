@@ -54,7 +54,7 @@ export const zhCN: Dictionary = {
     tooLarge: '文件超过5 MB。', tooManyRows: '表格超过10,000行。',
     unreadable: '无法读取文件，请另存为.xlsx或CSV后重试。', emptyTable: '表格为空。',
   },
-  formulation: {
+  formulation: { discontinuation: '若该原料停供或停产', discontinuationHelp: '按各产品和原料的当前配方（最新发布版，否则为草稿）判断，包括经由其他原料的情况。已归档的记录除外。', reached: '受影响：产品 {{products}} 个，原料 {{materials}} 个', stockLeft: '该原料库存', noStock: '无记录',
     needProject: '请先新建项目。',
     codeHelp: '编码在项目内必须唯一。',
     code: '编码',

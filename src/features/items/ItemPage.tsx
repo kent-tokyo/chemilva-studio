@@ -40,6 +40,7 @@ import {
   updateItem,
 } from '@/lib/db/formulations'
 import { componentName } from './describe'
+import { Discontinuation } from './Discontinuation'
 import { LineEditor } from './LineEditor'
 import { Structure } from './Structure'
 import { useFormulations, type Formulations } from './useFormulations'
@@ -268,7 +269,10 @@ function Detail({ item, data, masters }: { item: Item; data: Formulations; maste
         </TabsContent>
         {item.kind === 'material' && (
           <TabsContent value="usage" className="min-w-0">
-            <Usage item={item} data={data} />
+            <div className="grid gap-6">
+              <Usage item={item} data={data} />
+              <Discontinuation item={item} />
+            </div>
           </TabsContent>
         )}
       </Tabs>

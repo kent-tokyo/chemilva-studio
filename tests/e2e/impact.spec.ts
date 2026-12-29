@@ -57,6 +57,15 @@ test('a list change is traced to products, and customer rules stay apart', async
   await create(page, 'product', 'P', 'M1\t60\nM2\t40')
   await create(page, 'product', 'Q', '67-64-1\t100')
 
+  // Losing M1 would reach P and nothing else.
+  await page.goto('/materials')
+  await page.getByRole('button', { name: 'M1', exact: true }).click()
+  await page.getByRole('tab', { name: 'Where used' }).click()
+  const loss = page.getByRole('region', { name: 'If this material is discontinued' })
+  await expect(loss).toContainText('Affected: 1 product(s), 0 material(s)')
+  await expect(loss.getByRole('link', { name: 'P P name' })).toBeVisible()
+  await page.screenshot({ path: info.outputPath('discontinuation.png'), fullPage: true })
+
   await page.goto('/regulations/datasets')
   await importDataset(page, 'Old', 'registry-old')
   await importDataset(page, 'New', 'registry-new')
