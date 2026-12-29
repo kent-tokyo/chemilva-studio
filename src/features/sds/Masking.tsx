@@ -26,7 +26,7 @@ export function Masking(props: {
   if (record && !c.cas) {
     return (
       <div className="bg-muted grid gap-1 rounded-lg p-2">
-        <p className="break-all">
+        <p className="break-words">
           {t('sds.withheldRecord', { name: record.name, cas: record.cas, min: record.min, max: record.max, date: record.attestedAt.slice(0, 10) })}
         </p>
         <Button variant="outline" size="sm" className="justify-self-start" onClick={() => props.change(reveal(d, record), others)}>
