@@ -21,6 +21,7 @@ import {
   type Backup,
   type BackupErrorCode,
 } from '@/lib/io/backup'
+import { BackupContents } from './BackupContents'
 import { version } from '../../../package.json'
 
 export function BackupSection() {
@@ -74,6 +75,7 @@ export function BackupSection() {
         {t('settings.backup')}
       </h2>
       <p className="text-muted-foreground text-sm">{t('settings.backupHelp')}</p>
+      <BackupContents />
       <Button variant="outline" className="justify-self-start" onClick={() => void exportFile()}>
         <Download aria-hidden />
         {t('settings.export')}

@@ -9,7 +9,7 @@ export async function getLanguage(): Promise<Language> {
 }
 
 export async function setLanguage(language: Language) {
-  await tracked(() => databases.real.settings.put({ key: 'language', value: language }))
+  await tracked(() => databases.real.settings.put({ key: 'language', value: language }), { records: false })
 }
 
 export async function getWorkspace(): Promise<Workspace> {
@@ -17,7 +17,7 @@ export async function getWorkspace(): Promise<Workspace> {
 }
 
 export async function setWorkspace(workspace: Workspace) {
-  await tracked(() => databases.real.settings.put({ key: 'workspace', value: workspace }))
+  await tracked(() => databases.real.settings.put({ key: 'workspace', value: workspace }), { records: false })
 }
 
 export async function createProject(workspace: Workspace, name: string): Promise<Project> {
@@ -43,8 +43,12 @@ export async function renameProject(workspace: Workspace, id: string, name: stri
   })
 }
 
+export async function acknowledgeBackupNotice() {
+  await tracked(() => databases.real.settings.put({ key: 'backupNotice', value: 'seen' }), { records: false })
+}
+
 export async function selectProject(workspace: Workspace, id: string) {
-  await tracked(() => databases[workspace].settings.put({ key: 'activeProjectId', value: id }))
+  await tracked(() => databases[workspace].settings.put({ key: 'activeProjectId', value: id }), { records: false })
 }
 
 export class DuplicateSubstance extends Error {}

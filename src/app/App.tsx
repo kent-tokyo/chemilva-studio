@@ -20,6 +20,7 @@ import { useSaveState } from '@/lib/db/saveState'
 import { AppSidebar } from './AppSidebar'
 import { CommandMenu } from './CommandMenu'
 import { StudioContext, type Studio } from './context'
+import { Notices } from './Notices'
 
 // Loaded when first opened, to keep the first screen small.
 const SubstancesPage = lazy(() => import('@/features/substances/SubstancesPage').then((m) => ({ default: m.SubstancesPage })))
@@ -174,6 +175,7 @@ export function App() {
                   </AlertDescription>
                 </Alert>
               )}
+              <Notices />
               <Suspense fallback={<p>{t('common.loading')}</p>}>
                 <Routes>
                   <Route path="/" element={<HomePage />} />

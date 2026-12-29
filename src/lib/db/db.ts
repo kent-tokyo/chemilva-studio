@@ -1,3 +1,4 @@
+import { markStale } from './saveState'
 import type { Rule } from '@/lib/impact/model'
 import type { ReviewKind } from '@/lib/trade/schema'
 import type { LabelElement, Paper } from '@/lib/label/model'
@@ -404,6 +405,8 @@ export function createDb(name: string): StudioDb {
   db.version(9).stores({ labels: 'id, projectId, sdsRevisionId', labelTemplates: 'id, projectId' })
   db.version(10).stores({ regDatasets: 'id, projectId', assessments: 'id, projectId', customerLists: 'id, projectId' })
   db.version(11).stores({ tradeReviews: 'id, projectId' })
+  // A newer build in another tab upgrades the database: this one can no longer write.
+  db.on('versionchange', markStale)
   return db
 }
 

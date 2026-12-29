@@ -136,6 +136,8 @@ test('keyboard search navigates and returns focus', async ({ page }) => {
   await page.getByPlaceholder('Type a page').fill('Alpha')
   await page.keyboard.press('Enter')
   await expect(page.getByTestId('project-switcher')).toHaveText('Alpha')
+  // Let the first palette close, so that the focus is checked for the second one alone.
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   const search = page.getByRole('button', { name: 'Search' })
   await search.focus()
   await page.keyboard.press('Enter')
