@@ -54,7 +54,7 @@ export const ja: Dictionary = {
     tooLarge: 'ファイルが5 MBを超えています。', tooManyRows: '表が10,000行を超えています。',
     unreadable: 'ファイルを読み取れません。.xlsxかCSVで保存し直してください。', emptyTable: '表が空です。',
   },
-  formulation: {
+  formulation: { discontinuation: 'この原料が供給停止・終売になる場合', discontinuationHelp: '各製品・原料の現在の配合（最新の確定版、無ければ下書き）で、他の原料を経由する場合も含めて調べます。アーカイブ済みは除きます。', reached: '影響：製品{{products}}件、原料{{materials}}件', stockLeft: 'この原料の在庫', noStock: '記録なし',
     needProject: '先にプロジェクトを作成してください。',
     codeHelp: 'コードはプロジェクト内で重複できません。',
     code: 'コード',

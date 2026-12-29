@@ -52,7 +52,7 @@ export const en = {
     tooLarge: 'The file is larger than 5 MB.', tooManyRows: 'The table has more than 10,000 rows.',
     unreadable: 'The file could not be read. Save it as .xlsx or CSV and try again.', emptyTable: 'The table is empty.',
   },
-  formulation: {
+  formulation: { discontinuation: 'If this material is discontinued', discontinuationHelp: 'Judged on each current formulation (the latest issued version, else the draft), including through other materials. Archived records are left out.', reached: 'Affected: {{products}} product(s), {{materials}} material(s)', stockLeft: 'Stock of this material', noStock: 'none recorded',
     needProject: 'Create a project first.',
     codeHelp: 'The code must be unique in this project.',
     code: 'Code',

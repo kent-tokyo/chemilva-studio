@@ -4,6 +4,7 @@ import { composition_expand_json, initSync, RegulatoryRegistry, sds_assess_chang
 import { beforeAll, describe, expect, it } from 'vitest'
 import { assessmentSchema, expansionSchema } from '../../src/lib/engine/schema'
 import { comparable, identityDocument, judge, readThreshold, latestLists, phaseOf, ruleHits, rulesFrom, snapshotsSchema, type Rule } from '../../src/lib/impact/model'
+import { reachedBy } from '../../src/lib/impact/discontinue'
 import { isValidCas } from '../../src/lib/received/extract'
 
 const read = (n: string) => readFileSync(`tests/fixtures/registry-${n}.json`, 'utf8')
@@ -155,5 +156,36 @@ describe('thresholds against the engine totals', () => {
 
   it('does not judge a volume basis', () => {
     expect(answer(totals('0.05', '0.05', undefined, 'volume_percent'))).toBe('basis')
+  })
+})
+
+describe('a discontinued material', () => {
+  const item = (id: string, kind = 'material', archived = false) => ({ id, code: id, kind, archived })
+  const revision = (itemId: string, number: number, uses: string[], status = 'issued') => ({
+    id: `${itemId}-${number}`,
+    itemId,
+    number,
+    status,
+    lines: uses.map((revisionId) => ({ component: { kind: 'material', revisionId } })),
+  })
+
+  it('reaches users of any version of it, directly and through materials, on current formulations only', () => {
+    const items = [item('M'), item('N'), item('P', 'product'), item('Q', 'product'), item('R', 'product'), item('S', 'product', true)]
+    const revisions = [
+      revision('M', 1, []),
+      revision('N', 1, ['M-1']),
+      revision('P', 1, ['N-1']),
+      // Q moved off the material in its newest issued version; a later draft does not count.
+      revision('Q', 1, ['M-1']),
+      revision('Q', 2, []),
+      revision('R', 1, ['M-1']),
+      revision('R', 2, [], 'draft'),
+      revision('S', 1, ['M-1']),
+    ]
+    expect(reachedBy('M', items as never, revisions as never).map((r) => [r.item.id, r.through])).toEqual([
+      ['N', []],
+      ['P', ['N']],
+      ['R', []],
+    ])
   })
 })
