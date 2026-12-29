@@ -11,4 +11,6 @@ export default defineConfig(
   tseslint.configs.recommended,
   reactHooks.configs.flat.recommended,
   { languageOptions: { globals: { ...globals.browser, ...globals.node } } },
+  // BUILD and FILES are written into the worker by the build.
+  { files: ['src/pwa/sw.js'], languageOptions: { globals: { ...globals.serviceworker, BUILD: 'readonly', FILES: 'readonly' } } },
 )

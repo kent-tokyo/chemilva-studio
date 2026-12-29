@@ -2,16 +2,16 @@
   "name": "chemilva-studio",
   "private": true,
   "license": "MIT OR Apache-2.0",
-  "version": "0.9.0",
+  "version": "1.0.0",
   "type": "module",
   "engines": {
     "node": ">=22.13 <23 || >=24"
   },
   "packageManager": "npm@10.9.9",
   "scripts": {
-    "predev": "node scripts/copy-reader.mjs",
+    "predev": "node scripts/copy-reader.mjs && node scripts/third-party-licenses.mjs",
     "dev": "vite",
-    "prebuild": "node scripts/copy-reader.mjs",
+    "prebuild": "node scripts/copy-reader.mjs && node scripts/third-party-licenses.mjs",
     "build": "tsc -b && vite build",
     "preview": "vite preview --port 4173 --strictPort",
     "lint": "eslint .",
@@ -52,6 +52,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.63.0",
     "@tailwindcss/vite": "4.3.5",

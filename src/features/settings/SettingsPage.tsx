@@ -6,6 +6,7 @@ import { isLanguage, languages } from '@/i18n'
 import { setLanguage } from '@/lib/db/repo'
 import { BackupSection } from './BackupSection'
 import { EngineSection } from './EngineSection'
+import { OfflineSection } from './OfflineSection'
 
 export function SettingsPage() {
   const { t, i18n } = useTranslation()
@@ -37,6 +38,8 @@ export function SettingsPage() {
       </Field>
       <Separator />
       <BackupSection />
+      <Separator />
+      <OfflineSection />
       <Separator />
       <EngineSection />
     </div>

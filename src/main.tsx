@@ -5,6 +5,7 @@ import { App } from '@/app/App'
 import { defaultLanguage, initI18n } from '@/i18n'
 import i18n from '@/i18n'
 import { getLanguage } from '@/lib/db/repo'
+import { register } from '@/lib/pwa/register'
 import './index.css'
 
 async function start() {
@@ -28,3 +29,5 @@ async function start() {
 }
 
 void start()
+// The dev server has no service worker: it is written by the build.
+if (import.meta.env.PROD) void register()

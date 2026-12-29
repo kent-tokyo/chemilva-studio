@@ -4,7 +4,7 @@
 
 A browser app for chemical product safety work, built on the [Chemilva](https://github.com/kent-tokyo/chemilva) engine. Data stays in your browser. It does not certify legal compliance.
 
-Version 0.9.0: tariff candidates for Japanese import and export (chapters 28, 29, 38), US 49 CFR and Japanese road transport checks with SDS section 14 comparison, kept as review reports; comparison of two editions of a regulation list, traced to the products, SDS and labels it reaches; customer and in-house lists checked apart from the legal results; GHS labels from an SDS version (layout in mm, SVG, PDF, A4 sheets, QR and barcode); custom masters you define yourself; received SDS and ingredient tables (PDF, DOCX, XLSX, SDS JSON) with the original kept, confirmation against it, comparison with the earlier version and adoption into a material draft; custom fields and names per language on suppliers, materials, products and substances; SDS drafts with 16 sections from an issued product version, consistency checks, JSON and MHLW exchange formats, A4 print to PDF, comparison of up to two plans against a product version, GHS classification support from your own datasets, and substance search, checks against Japanese regulation lists, batch checks, and versioned suppliers, materials and products. Composition totals per substance come from the engine, and are used for comparison and SDS drafts of products made of materials. Later functions come in later phases ([plan](docs/plan.md), Japanese).
+Version 1.0.0: works offline after the first visit (installable); tariff candidates for Japanese import and export (chapters 28, 29, 38), US 49 CFR and Japanese road transport checks with SDS section 14 comparison, kept as review reports; comparison of two editions of a regulation list, traced to the products, SDS and labels it reaches; customer and in-house lists checked apart from the legal results; GHS labels from an SDS version (layout in mm, SVG, PDF, A4 sheets, QR and barcode); custom masters you define yourself; received SDS and ingredient tables (PDF, DOCX, XLSX, SDS JSON) with the original kept, confirmation against it, comparison with the earlier version and adoption into a material draft; custom fields and names per language on suppliers, materials, products and substances; SDS drafts with 16 sections from an issued product version, consistency checks, JSON and MHLW exchange formats, A4 print to PDF, comparison of up to two plans against a product version, GHS classification support from your own datasets, and substance search, checks against Japanese regulation lists, batch checks, and versioned suppliers, materials and products. Composition totals per substance come from the engine, and are used for comparison and SDS drafts of products made of materials. Later functions come in later phases ([plan](docs/plan.md), Japanese).
 
 ## Run it
 
@@ -59,9 +59,11 @@ npm run test:e2e
 
 Clearing the browser's site data deletes your projects. Keep a backup.
 
+**Offline**: after **Settings** shows **Ready to work offline**, the app starts with no network. A new version is applied only when you press **Update**. After another tab saves, a tab left open stops saving until reloaded.
+
 ## Deploy
 
-The app is static. For Cloudflare Workers: `npm run build && npx wrangler@4.177.0 deploy`, which also attaches `studio.chemilva.com`. Data is stored per origin, so publish on the final domain from the start: projects do not follow to another address.
+The app is static. For Cloudflare Workers: `npm run build && npx wrangler@4.177.0 deploy`, which also attaches `studio.chemilva.com`. Data is stored per origin, so publish on the final domain from the start: projects do not follow to another address. See [deployment and recovery](docs/deploy.md) and the [release check](docs/release-check.md) before publishing.
 
 ## Layout
 
