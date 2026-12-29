@@ -55,6 +55,8 @@ test('materials in a product, revision and switch draft', async ({ page }, info)
   await page.getByRole('button', { name: 'Issue this version' }).click()
   await expect(page.getByText('fix every row')).toBeVisible()
   await page.getByLabel('Value 1').fill('60')
+  // The draft is written asynchronously; reloading before it is saved would drop the last edit.
+  await expect(page.getByTestId('save-state')).toHaveText('Saved')
   await page.reload()
   await expect(page.getByLabel('Value 1')).toHaveValue('60')
   await page.screenshot({ path: info.outputPath('editor.png'), fullPage: true })
