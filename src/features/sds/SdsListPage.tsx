@@ -9,6 +9,7 @@ import { DataTable, type Column } from '@/components/shared/DataTable'
 import { NeedProject } from '@/components/shared/NeedProject'
 import { Button } from '@/components/ui/button'
 import { databases } from '@/lib/db/db'
+import { Updates } from './Updates'
 
 interface Row {
   id: string
@@ -93,6 +94,7 @@ export function SdsListPage() {
           </div>
         )}
       </div>
+      <Updates />
       {!active ? <NeedProject /> : <DataTable data={rows ?? []} columns={columns} rowId={rowId} rowName={rowName} />}
     </div>
   )

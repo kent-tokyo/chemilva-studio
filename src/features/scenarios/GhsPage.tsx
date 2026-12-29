@@ -9,7 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { databases } from '@/lib/db/db'
-import { DatasetError, importDatasets, removeDataset } from '@/lib/db/datasets'
+import { coverageOf, DatasetError, importDatasets, removeDataset } from '@/lib/db/datasets'
 
 /** GHS facts are never bundled: the user imports files they are allowed to use. */
 export function GhsPage() {
@@ -20,6 +20,11 @@ export function GhsPage() {
   const [error, setError] = useState<{ code: string; detail: string } | null>(null)
   const datasets = useLiveQuery(
     () => databases[workspace].ghsDatasets.where('projectId').equals(active?.id ?? '').toArray(),
+    [workspace, active?.id],
+  )
+
+  const substances = useLiveQuery(
+    () => databases[workspace].substances.where('projectId').equals(active?.id ?? '').sortBy('cas'),
     [workspace, active?.id],
   )
 
@@ -91,6 +96,7 @@ export function GhsPage() {
                 <span>
                   {t('ghs.terms')}: {d.termsUrl}
                 </span>
+                <Coverage json={d.json} importedAt={d.importedAt} cas={(substances ?? []).map((x) => x.cas)} />
                 <Button
                   variant="outline"
                   size="sm"
@@ -105,5 +111,26 @@ export function GhsPage() {
         </>
       )}
     </div>
+  )
+}
+
+const now = () => Date.now()
+
+function Coverage({ json, importedAt, cas }: { json: string; importedAt: string; cas: string[] }) {
+  const { t } = useTranslation()
+  const { records, retrievedOn, found, missing } = coverageOf(json, cas)
+  const days = Math.max(0, Math.floor((now() - Date.parse(retrievedOn)) / 86_400_000))
+  return (
+    <>
+      <span>{t('ghs.records', { count: records })}</span>
+      <span>{t('ghs.retrieved', { date: retrievedOn, days, imported: importedAt.slice(0, 10) })}</span>
+      {cas.length > 0 && <span>{t('ghs.covered', { found, total: cas.length })}</span>}
+      {missing.length > 0 && (
+        <details>
+          <summary className="cursor-pointer">{t('ghs.missing', { list: missing.length })}</summary>
+          <p className="break-all">{missing.join(', ')}</p>
+        </details>
+      )}
+    </>
   )
 }

@@ -50,6 +50,7 @@ export function DatasetsPage() {
       column('law', t('impact.law'), (s) => label(s.law)),
       column('publisher', t('impact.publisher'), (s) => `${s.source.publisher}: ${s.source.title}`),
       column('retrieved', t('impact.retrieved'), (s) => s.source.retrieved_on, 'max-sm:hidden'),
+      column('age', t('impact.daysSince'), (s) => String(Math.max(0, Math.floor((Date.parse(today()) - Date.parse(s.source.retrieved_on)) / 86_400_000)))),
       column('coverage', t('impact.coverage'), (s) => `${s.coverage.from} – ${s.coverage.until ?? ''}`, 'max-sm:hidden'),
       column('entries', t('impact.entries'), (s) => String(s.entries.length), 'max-sm:hidden'),
       { ...column('url', t('impact.sourceUrl'), (s) => s.source.url), hidden: true },

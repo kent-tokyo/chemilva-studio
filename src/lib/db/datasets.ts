@@ -58,6 +58,19 @@ export async function importDatasets(workspace: Workspace, projectId: string, fi
   )
 }
 
+const contents = z.looseObject({
+  source: z.looseObject({ retrieved_on: z.string() }),
+  records: z.array(z.looseObject({ cas_numbers: z.array(z.string()) })),
+})
+
+/** Which of the given CAS numbers a stored dataset has a record for. Listed is not classified. */
+export function coverageOf(json: string, cas: string[]) {
+  const { source, records } = contents.parse(JSON.parse(json))
+  const listed = new Set(records.flatMap((r) => r.cas_numbers))
+  const missing = cas.filter((c) => !listed.has(c))
+  return { records: records.length, retrievedOn: source.retrieved_on, found: cas.length - missing.length, missing }
+}
+
 export async function removeDataset(workspace: Workspace, id: string) {
   await tracked(() => databases[workspace].ghsDatasets.delete(id))
 }
