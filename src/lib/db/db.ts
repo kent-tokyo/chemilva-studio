@@ -1,3 +1,4 @@
+import type { Withheld } from '@/lib/sds/masking'
 import type { PrtrRow, SurveyColumn } from '@/lib/reports/model'
 import type { Movement, Unit, WorkFacts } from '@/lib/inventory/model'
 import { markStale } from './saveState'
@@ -254,6 +255,16 @@ export interface SdsRecord {
 }
 
 /** A draft can change; an issued revision never does. */
+/** The company's own wording for an SDS section. */
+export interface Phrase {
+  id: string
+  projectId: string
+  section: number
+  language: string
+  text: string
+  createdAt: string
+}
+
 export interface SdsRevision {
   id: string
   projectId: string
@@ -265,6 +276,8 @@ export interface SdsRevision {
   /** Why this revision was made. */
   reason: string
   document: SdsDocument
+  /** Components notified under a substitute name, with what they replaced. */
+  withheld?: Withheld[]
   /** Candidate keys the author changed by hand. */
   manual: string[]
   /** A data URL, kept with the revision so an issued print does not change. */
@@ -368,6 +381,7 @@ export type StudioDb = Dexie & {
   stockMoves: EntityTable<StockMove, 'id'>
   works: EntityTable<Work, 'id'>
   reports: Table<Report, string>
+  phrases: Table<Phrase, string>
   labelTemplates: EntityTable<LabelTemplate, 'id'>
   fieldDefs: EntityTable<FieldDef, 'id'>
   sds: EntityTable<SdsRecord, 'id'>
@@ -496,6 +510,7 @@ export function createDb(name: string): StudioDb {
     works: 'id, projectId, itemId',
   })
   db.version(13).stores({ reports: 'id, projectId' })
+  db.version(14).stores({ phrases: 'id, projectId' })
   // A newer build in another tab upgrades the database: this one can no longer write.
   db.on('versionchange', markStale)
   return db
@@ -507,6 +522,6 @@ export const databases: Record<Workspace, StudioDb> = {
   demo: createDb('chemilva-studio-demo'),
 }
 
-export function newId(kind: 'prj' | 'att' | 'sub' | 'sup' | 'itm' | 'rev' | 'scn' | 'ghs' | 'rvw' | 'sds' | 'sdv' | 'fld' | 'rcv' | 'mst' | 'mrc' | 'lbl' | 'tpl' | 'rds' | 'asm' | 'cst' | 'trv' | 'loc' | 'cnt' | 'mov' | 'wrk' | 'rep', workspace: Workspace = 'real'): string {
+export function newId(kind: 'prj' | 'att' | 'sub' | 'sup' | 'itm' | 'rev' | 'scn' | 'ghs' | 'rvw' | 'sds' | 'sdv' | 'fld' | 'rcv' | 'mst' | 'mrc' | 'lbl' | 'tpl' | 'rds' | 'asm' | 'cst' | 'trv' | 'loc' | 'cnt' | 'mov' | 'wrk' | 'rep' | 'phr', workspace: Workspace = 'real'): string {
   return `${workspace === 'demo' ? 'demo_' : ''}${kind}_${crypto.randomUUID()}`
 }
