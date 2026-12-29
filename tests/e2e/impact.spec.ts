@@ -92,6 +92,8 @@ test('a list change is traced to products, and customer rules stay apart', async
   await expect(page.getByRole('button', { name: 'P P name' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Q Q name' })).toBeHidden()
 
+  await create(page, 'product', 'R', '64-17-5\t0.05')
+
   await page.goto('/customer-lists')
   await importList(page, 'Customer A', 'CAS,type,threshold,unit\n108-88-3,prohibited,,\n64-17-5,threshold,1,%\n')
   await importList(page, 'Customer B', 'CAS,type\n67-64-1,report\n')
@@ -99,7 +101,11 @@ test('a list change is traced to products, and customer rules stay apart', async
   await results.getByLabel('Customer').click()
   await page.getByRole('option', { name: 'Customer A' }).click()
   await expect(results.getByRole('cell', { name: 'Prohibited' })).toBeVisible()
-  await expect(results.getByRole('cell', { name: /Check by hand/ })).toBeVisible()
+  // Ethanol is 30 % in P against a threshold of 1 %.
+  await expect(results.getByRole('cell', { name: /Over the threshold/ })).toBeVisible()
+  // R names 0.05 % ethanol and nothing else, so it can be neither cleared nor left out.
+  await expect(results.getByRole('cell', { name: /the unknown part could take it over/ })).toBeVisible()
+  await expect(results.getByTestId('unchecked')).toContainText('R R name')
   await expect(results.getByRole('cell', { name: 'Report required' })).toBeHidden()
   // P holds M1 at 60 % and M2 at 40 %: toluene 30 + 40 %, ethanol 30 %.
   await expect(results.getByRole('cell', { name: '70 %', exact: true })).toBeVisible()

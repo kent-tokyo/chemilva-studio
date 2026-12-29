@@ -25,9 +25,9 @@ import { Choice, Text } from '@/features/sds/fields'
 import { toCompositionInput } from '@/lib/composition/expansion'
 import { databases, type CustomerList } from '@/lib/db/db'
 import { loadProducts, saveCustomerList } from '@/lib/db/impact'
-import { expand, listLaws, screen } from '@/lib/engine/client'
+import { engineVersion, expand, listLaws, screen } from '@/lib/engine/client'
 import type { LabelMap } from '@/lib/engine/schema'
-import { latestLists, ruleFields, rulesFrom, ruleHits, type RuleField, type RuleHit } from '@/lib/impact/model'
+import { hasUnknown, latestLists, ruleFields, rulesFrom, ruleHits, type RuleField, type RuleHit } from '@/lib/impact/model'
 import { toCsv } from '@/lib/io/csv'
 import { download } from '@/lib/io/download'
 import { columnLetter } from '@/lib/io/batch'
@@ -39,9 +39,20 @@ const today = () => new Date().toLocaleDateString('sv-SE')
 interface ResultRow extends RuleHit {
   code: string
   name: string
+  version: number
   /** The engine's total in the product, or '' where it cannot give one. */
   total: string
+  /** The part of the product that could hold anything, or ''. */
+  unknown: string
 }
+
+interface Check {
+  rows: ResultRow[]
+  /** Products with a part that cannot be matched, so that a missing row proves nothing. */
+  unchecked: { itemId: string; code: string; name: string }[]
+}
+
+const spanText = ({ min, max }: { min: string; max: string }) => `${min === max ? min : `${min}–${max}`} %`
 
 export function CustomerListsPage() {
   const { t } = useTranslation()
@@ -223,33 +234,39 @@ function Results({ projectId, lists }: { projectId: string; lists: CustomerList[
   const customers = [...new Set(lists.map((l) => l.customer))].sort()
   const chosen = customers.includes(customer) ? customer : ''
 
-  const rows = useLiveQuery(async (): Promise<ResultRow[]> => {
+  const check = useLiveQuery(async (): Promise<Check> => {
     const { things, revisions, substances } = await loadProducts(workspace, projectId)
     const rules = latestLists(lists.filter((l) => l.customer === chosen)).flatMap((l) => l.rules)
-    const hits = ruleHits(
-      rules,
-      asOf,
-      things.filter((x) => x.item.kind === 'product').map((x) => ({ itemId: x.item.id, leaves: x.leaves })),
-    )
+    if (!chosen) return { rows: [], unchecked: [] }
     const byId = new Map(revisions.map((r) => [r.id, r]))
     const casOf = new Map(substances.map((s) => [s.id, s.cas]))
-    const totals = new Map(
-      await Promise.all(
-        [...new Set(hits.map((h) => h.itemId))].map(async (itemId) => {
-          const { revision } = things.find((x) => x.item.id === itemId)!
+    const products = await Promise.all(
+      things
+        .filter((x) => x.item.kind === 'product')
+        .map(async ({ item, revision, leaves }) => {
           const answer = await expand(toCompositionInput(revision, byId, casOf)).catch(() => null)
-          return [itemId, answer?.ok ? answer.expansion : null] as const
+          return { itemId: item.id, item, revision, leaves, totals: answer?.ok ? answer.expansion : null }
         }),
-      ),
     )
-    return hits.map((hit) => {
-      const { item } = things.find((x) => x.item.id === hit.itemId)!
-      const expansion = totals.get(hit.itemId)
-      const found = expansion?.substances.find((s) => s.cas === hit.cas)?.total
-      const range = found ? `${found.min === found.max ? found.min : `${found.min}–${found.max}`} %` : ''
-      return { ...hit, code: item.code, name: item.name, total: range && expansion?.unknown ? `${range} +?` : range }
+    const of = new Map(products.map((p) => [p.itemId, p]))
+    const rows = ruleHits(rules, asOf, products).map((hit): ResultRow => {
+      const { item, revision, totals } = of.get(hit.itemId)!
+      const found = totals?.substances.find((s) => s.cas === hit.cas)?.total
+      return {
+        ...hit,
+        code: item.code,
+        name: item.name,
+        version: revision.number,
+        total: found ? spanText(found) : '',
+        unknown: totals && hasUnknown(totals) ? spanText(totals.unknown!.total) : '',
+      }
     })
+    const unchecked = products
+      .filter((p) => !p.totals || hasUnknown(p.totals) || p.leaves.some((l) => !l.cas))
+      .map(({ item }) => ({ itemId: item.id, code: item.code, name: item.name }))
+    return { rows, unchecked }
   }, [workspace, projectId, chosen, asOf, lists])
+  const rows = check?.rows
 
   const legal = useLegal([...new Set((rows ?? []).map((r) => r.cas))], asOf)
   const label = useLabel(legal.labels)
@@ -271,10 +288,19 @@ function Results({ projectId, lists }: { projectId: string; lists: CustomerList[
     {
       id: 'rule',
       label: t('impact.customerResult'),
-      value: (r) => `${t(`impact.outcome.${r.outcome}`)}${r.threshold ? ` (${t('impact.field.threshold')} ${r.threshold})` : ''}`,
+      value: (r) =>
+        [
+          t(`impact.outcome.${r.outcome}`),
+          r.reason && t(`impact.reason.${r.reason}`),
+          r.threshold && `(${t('impact.field.threshold')} ${r.threshold}${r.bound ? `, ${t(`impact.bound.${r.bound}`)}` : ''})`,
+        ]
+          .filter(Boolean)
+          .join(' '),
       className: 'whitespace-normal',
     },
     { id: 'total', label: t('impact.total'), value: (r) => r.total },
+    { id: 'unknown', label: t('impact.unknownPart'), value: (r) => r.unknown },
+    { id: 'version', label: t('impact.version'), value: (r) => `v${r.version}` },
     { id: 'legal', label: t('impact.legalResult'), value: (r) => legalOf(r.cas), className: 'whitespace-normal' },
     { id: 'route', label: t('impact.route'), value: (r) => r.routes.join(' / '), className: 'whitespace-normal max-sm:hidden' },
   ]
@@ -282,8 +308,10 @@ function Results({ projectId, lists }: { projectId: string; lists: CustomerList[
   const exportCsv = () =>
     download(
       toCsv([
-        [t('impact.customer'), t('impact.asOf'), ...columns.map((c) => c.label)],
-        ...(rows ?? []).map((r) => [chosen, asOf, ...columns.map((c) => c.value(r))]),
+        [t('impact.customer'), t('impact.asOf'), t('impact.engine'), ...columns.map((c) => c.label)],
+        ...(rows ?? []).map((r) => [chosen, asOf, engineVersion, ...columns.map((c) => c.value(r))]),
+        // A product that could not be checked must not look clear in the file either.
+        ...(check?.unchecked ?? []).map((p) => [chosen, asOf, engineVersion, `${p.code} ${p.name}`, '', t('impact.uncheckedRow')]),
       ]),
       'text/csv',
       'customer-rules.csv',
@@ -303,7 +331,21 @@ function Results({ projectId, lists }: { projectId: string; lists: CustomerList[
             <Download aria-hidden />
             {t('impact.csv')}
           </Button>
-          <DataTable data={rows ?? []} columns={columns} rowId={(r) => `${r.itemId}:${r.cas}:${r.outcome}:${r.threshold}`} rowName={(r) => r.code} />
+          {check && check.unchecked.length > 0 && (
+            <div className="rounded-lg border p-3" data-testid="unchecked">
+              <p>{t('impact.unchecked', { count: check.unchecked.length })}</p>
+              <ul className="flex flex-wrap gap-x-3">
+                {check.unchecked.map((p) => (
+                  <li key={p.itemId}>
+                    <Link className="underline" to={`/products/${p.itemId}`}>
+                      {p.code} {p.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <DataTable data={rows ?? []} columns={columns} rowId={(r) => `${r.itemId}:${r.cas}:${r.outcome}:${r.threshold}:${r.bound ?? ''}`} rowName={(r) => r.code} />
         </>
       )}
     </section>

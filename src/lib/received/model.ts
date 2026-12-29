@@ -15,6 +15,8 @@ export const rowSchema = z.strictObject({
   basis: z.enum(bases),
   /** Page, cell or paragraph of the original. */
   location: z.string().max(100),
+  /** The amount as the original writes it, such as "< 1 %". */
+  written: z.string().max(200).optional(),
 })
 export type Row = z.infer<typeof rowSchema>
 
