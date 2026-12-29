@@ -1,3 +1,4 @@
+import { nameOf } from '@/lib/names'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronsUpDown } from 'lucide-react'
@@ -83,13 +84,13 @@ export function RegulationsPage() {
                   {registered.map((substance) => (
                     <CommandItem
                       key={substance.id}
-                      value={`${substance.name} ${substance.cas}`}
+                      value={`${nameOf(substance)} ${substance.cas}`}
                       onSelect={() => {
                         form.setValue('substance', substance.cas)
                         setPicking(false)
                       }}
                     >
-                      {substance.name} ({substance.cas})
+                      {nameOf(substance)} ({substance.cas})
                     </CommandItem>
                   ))}
                 </CommandList>

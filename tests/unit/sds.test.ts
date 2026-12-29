@@ -81,6 +81,7 @@ describe('SDS document', () => {
       ghs: [],
       regulations: [],
       t: i18n.getFixedT('ja'),
+      language: 'ja',
       lawName: (law) => law,
     })
     expect(candidates.omitted).toEqual([2])

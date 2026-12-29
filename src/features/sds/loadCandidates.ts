@@ -75,6 +75,7 @@ export async function loadCandidates(input: {
     ghs,
     regulations,
     t: i18n.getFixedT(language),
+    language,
     lawName: (law) => lawLabels[law]?.[language] ?? law,
   })
 }

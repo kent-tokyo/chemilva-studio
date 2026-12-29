@@ -1,3 +1,4 @@
+import { nameOf } from '@/lib/names'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useStudio } from '@/app/context'
@@ -55,7 +56,7 @@ export function Review({
   return (
     <li className="grid gap-2 rounded-lg border p-3">
       <div className="flex flex-wrap items-center gap-2 font-medium">
-        {substance.name} ({substance.cas})
+        {nameOf(substance)} ({substance.cas})
         <Badge variant={review?.ghs ? 'secondary' : 'outline'}>
           {t(review?.ghs ? 'compare.ghsConfirmed' : 'compare.ghsUnconfirmed')}
         </Badge>

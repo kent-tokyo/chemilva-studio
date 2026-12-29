@@ -3,6 +3,9 @@ import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useStudio } from '@/app/context'
 import { DataTable, type Column } from '@/components/shared/DataTable'
+import { FieldsDialog } from '@/components/shared/FieldsDialog'
+import { fieldColumns, useFields } from '@/components/shared/useFields'
+import { allNames, nameOf } from '@/lib/names'
 import { NeedProject } from '@/components/shared/NeedProject'
 import { RecordDialog, type RecordForm } from '@/components/shared/RecordDialog'
 import { RowMenu } from '@/components/shared/RowMenu'
@@ -13,12 +16,13 @@ import { useFormulations } from '@/features/items/useFormulations'
 import { saveSupplier, setArchived, type Supplier } from '@/lib/db/formulations'
 
 const rowId = (s: Supplier) => s.id
-const rowName = (s: Supplier) => s.name
+const rowName = (s: Supplier) => nameOf(s)
 
 export function SuppliersPage() {
   const { t } = useTranslation()
   const { workspace, active } = useStudio()
   const data = useFormulations()
+  const fields = useFields('supplier')
   const [form, setForm] = useState<RecordForm | null>(null)
   const [archived, setShowArchived] = useState(false)
   const rows = useMemo(
@@ -31,13 +35,15 @@ export function SuppliersPage() {
       if (!active) return
       setForm({
         title,
-        initial: { code: copy ? '' : (supplier?.code ?? ''), name: supplier?.name ?? '', supplierId: null },
+        initial: { code: copy ? '' : (supplier?.code ?? ''), name: supplier?.name ?? '', supplierId: null, names: supplier?.names, custom: supplier?.custom },
         save: (values) =>
           saveSupplier(workspace, {
             id: copy ? undefined : supplier?.id,
             projectId: active.id,
             code: values.code,
             name: values.name,
+            names: values.names,
+            custom: values.custom,
           }),
       })
     },
@@ -47,7 +53,8 @@ export function SuppliersPage() {
   const columns = useMemo<Column<Supplier>[]>(
     () => [
       { id: 'code', label: t('formulation.code'), fixed: true, value: (s) => s.code },
-      { id: 'name', label: t('formulation.name'), fixed: true, value: (s) => s.name, className: 'whitespace-normal' },
+      { id: 'name', label: t('formulation.name'), fixed: true, value: (s) => nameOf(s), search: allNames, className: 'whitespace-normal' },
+      ...fieldColumns<Supplier>(fields),
       {
         id: 'status',
         label: t('formulation.status'),
@@ -55,13 +62,13 @@ export function SuppliersPage() {
         className: 'max-sm:hidden',
       },
     ],
-    [t],
+    [t, fields],
   )
 
   const rowActions = useCallback(
     (s: Supplier) => (
       <RowMenu
-        name={s.name}
+        name={nameOf(s)}
         actions={[
           [t('formulation.edit'), () => open(t('formulation.editSupplier'), s)],
           [t('formulation.duplicateAction'), () => open(t('formulation.newSupplier'), s, true)],
@@ -80,10 +87,13 @@ export function SuppliersPage() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">{t('nav.suppliers')}</h1>
         {active && (
-          <Button onClick={() => open(t('formulation.newSupplier'))}>
-            <Plus aria-hidden />
-            {t('formulation.newSupplier')}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <FieldsDialog target="supplier" />
+            <Button onClick={() => open(t('formulation.newSupplier'))}>
+              <Plus aria-hidden />
+              {t('formulation.newSupplier')}
+            </Button>
+          </div>
         )}
       </div>
       {!active ? (
@@ -97,7 +107,7 @@ export function SuppliersPage() {
           <DataTable data={rows} columns={columns} rowId={rowId} rowName={rowName} rowActions={rowActions} />
         </>
       )}
-      <RecordDialog form={form} onClose={() => setForm(null)} />
+      <RecordDialog form={form} fields={fields} onClose={() => setForm(null)} />
     </div>
   )
 }

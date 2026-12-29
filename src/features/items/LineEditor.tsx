@@ -1,3 +1,4 @@
+import { nameOf } from '@/lib/names'
 import { Plus, Redo2, Trash2, Undo2 } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -128,7 +129,7 @@ export function LineEditor({
   const options = (current: Component): [string, string][] => {
     const list: [string, string][] = [
       ['none', t('formulation.noComponent')],
-      ...[...data.substances.values()].map((s): [string, string] => [`s:${s.id}`, `${s.name} (${s.cas})`]),
+      ...[...data.substances.values()].map((s): [string, string] => [`s:${s.id}`, `${nameOf(s)} (${s.cas})`]),
       ...usable.map((r): [string, string] => [`m:${r.id}`, componentName({ kind: 'material', revisionId: r.id }, data, t)]),
       ['undisclosed', t('formulation.undisclosed')],
     ]

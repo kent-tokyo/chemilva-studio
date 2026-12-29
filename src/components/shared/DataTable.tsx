@@ -29,6 +29,8 @@ export interface Column<T> {
   label: string
   /** Text used for sorting and filtering. */
   value: (row: T) => string | number
+  /** Further text the filter also matches. */
+  search?: (row: T) => string
   cell?: (row: T) => ReactNode
   numeric?: boolean
   /** Always shown. */
@@ -114,7 +116,9 @@ export function DataTable<T>({ data, columns, rowId, rowName, rowActions, initia
     onColumnVisibilityChange: setVisibility,
     onRowSelectionChange: setSelection,
     globalFilterFn: (row, _column, value: string) =>
-      columns.some((c) => String(c.value(row.original)).toLowerCase().includes(value.toLowerCase())),
+      columns.some((c) =>
+        `${c.value(row.original)} ${c.search?.(row.original) ?? ''}`.toLowerCase().includes(value.toLowerCase()),
+      ),
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),

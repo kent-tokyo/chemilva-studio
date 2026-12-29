@@ -1,3 +1,4 @@
+import { nameOf } from '@/lib/names'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router'
@@ -77,9 +78,9 @@ export function SdsNewPage() {
         document = imported.document
       } else {
         document = emptyDocument(`${item.code}-SDS`, language, jurisdiction, today())
-        document.product = { ...document.product, id: item.code, name: item.name }
+        document.product = { ...document.product, id: item.code, name: nameOf(item, language) }
         const supplier = data.suppliers.get(supplierId)
-        if (supplier) document.supplier.name = supplier.name
+        if (supplier) document.supplier.name = nameOf(supplier, language)
         if (template === 'candidates') {
           const candidates = await loadCandidates({
             workspace,
@@ -88,7 +89,7 @@ export function SdsNewPage() {
             substances: data.substances,
             jurisdiction,
             language,
-            author: supplier?.name ?? active.name,
+            author: supplier ? nameOf(supplier, language) : active.name,
             today: today(),
           })
           document = applyCandidates(document, candidates, candidateKeys(candidates))
@@ -98,7 +99,7 @@ export function SdsNewPage() {
         projectId: active.id,
         itemId: item.id,
         productRevisionId: revision.id,
-        title: `${item.code} ${item.name} (${document.jurisdiction}, ${document.language})`,
+        title: `${item.code} ${nameOf(item, document.language)} (${document.jurisdiction}, ${document.language})`,
         document,
       })
       await navigate(`/sds/${id}/edit`)
@@ -130,7 +131,7 @@ export function SdsNewPage() {
             label={t('sds.productRevision')}
             value={target?.revision.id ?? ''}
             onChange={setChosen}
-            options={issued.map(({ item, revision }) => [revision.id, `${item.code} ${item.name} v${revision.number}`])}
+            options={issued.map(({ item, revision }) => [revision.id, `${item.code} ${nameOf(item)} v${revision.number}`])}
           />
           {fromFile ? (
             <>
@@ -179,7 +180,7 @@ export function SdsNewPage() {
                 onChange={setSupplier}
                 options={[
                   ['none', t('sds.supplierLater')],
-                  ...[...(data?.suppliers.values() ?? [])].filter((s) => !s.archived).map((s): [string, string] => [s.id, s.name]),
+                  ...[...(data?.suppliers.values() ?? [])].filter((s) => !s.archived).map((s): [string, string] => [s.id, nameOf(s)]),
                 ]}
               />
               <Choice

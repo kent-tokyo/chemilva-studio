@@ -1,3 +1,4 @@
+import { nameOf } from '@/lib/names'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { FileUp, Plus } from 'lucide-react'
 import { useMemo } from 'react'
@@ -39,13 +40,13 @@ export function SdsListPage() {
       return {
         id: record.id,
         title: record.title,
-        product: item ? `${item.code} ${item.name}` : '',
+        product: item ? `${item.code} ${nameOf(item)}` : '',
         number: last?.number ?? 0,
         status: last?.status ?? 'draft',
         updatedAt: record.updatedAt,
       }
     })
-  }, [workspace, active?.id])
+  }, [workspace, active?.id, i18n.language])
 
   const columns = useMemo<Column<Row>[]>(
     () => [

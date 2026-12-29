@@ -1,3 +1,4 @@
+import { nameOf } from '@/lib/names'
 // Text proposed from registered data, each with the source it came from. Nothing here
 // decides a classification or a legal duty; the author confirms every part.
 import type { TFunction } from 'i18next'
@@ -45,6 +46,8 @@ export interface CandidateInput {
   regulations: RegulationHit[]
   /** Translator in the document's language. */
   t: TFunction
+  /** The document's language, for names that have one. */
+  language: string
   lawName: (law: string) => string
 }
 
@@ -74,7 +77,7 @@ export function buildCandidates(input: CandidateInput): Candidates {
     const base = { id: line.id, concentration: concentration!, references: [{ source_id: RECORD, locator: `line ${i + 1}` }] }
     const substance = component.kind === 'substance' ? substances.get(component.substanceId) : undefined
     if (concentration && substance) {
-      components.push({ ...base, name: substance.name, cas: substance.cas, identity_note: '' })
+      components.push({ ...base, name: nameOf(substance, input.language), cas: substance.cas, identity_note: '' })
     } else if (concentration && component.kind === 'undisclosed') {
       components.push({ ...base, name: component.name || t('sdsDoc.withheldName'), cas: null, identity_note: t('sdsDoc.withheld') })
     } else {
@@ -84,7 +87,7 @@ export function buildCandidates(input: CandidateInput): Candidates {
 
   const record = [{ source_id: RECORD, locator: 'record' }]
   const sections: Record<number, Candidate> = {
-    1: { text: t('sdsDoc.identification', { name: item.name, code: item.code }), references: record },
+    1: { text: t('sdsDoc.identification', { name: nameOf(item, input.language), code: item.code }), references: record },
   }
   if (components.length > 0) {
     sections[3] = { text: t(omitted.length === 0 ? 'sdsDoc.compositionAll' : 'sdsDoc.compositionPart'), references: record }
@@ -113,7 +116,7 @@ export function buildCandidates(input: CandidateInput): Candidates {
   }
 
   return {
-    product: { id: item.code, name: item.name },
+    product: { id: item.code, name: nameOf(item, input.language) },
     composition: { complete: input.completeConfirmed && omitted.length === 0 && components.length > 0, components },
     omitted,
     sections,
