@@ -2,10 +2,10 @@ import { z } from 'zod'
 import { bases, lineSchema } from '@/lib/composition/model'
 import { fieldTypes, MAX_FIELDS, MAX_TEXT } from '@/lib/masters/model'
 import { documentSchema } from '@/lib/sds/model'
-import { newId, type CustomMaster, type CustomRecord, type ItemLink, type EvaluationInput, type GhsDataset, type Scenario, type SdsRecord, type SdsRevision, type SubstanceReview, type Attachment, type Project, type StudioDb, type Substance } from '@/lib/db/db'
+import { newId, type CustomMaster, type CustomRecord, type ItemLink, type EvaluationInput, type GhsDataset, type Scenario, type SdsRecord, type SdsRevision, type FieldDef, type SubstanceReview, type Attachment, type Project, type StudioDb, type Substance } from '@/lib/db/db'
 
 export const BACKUP_FORMAT = 'chemilva-studio-backup'
-export const BACKUP_VERSION = 6
+export const BACKUP_VERSION = 7
 export const MAX_BACKUP_BYTES = 50 * 1024 * 1024
 
 export type BackupErrorCode =
@@ -30,6 +30,19 @@ const id = z.string().min(1).max(200)
 const hash = z.string().regex(/^[0-9a-f]{64}$/)
 const size = z.number().int().nonnegative()
 
+/** Added in format 6; older files have neither. */
+const texts = {
+  names: z.partialRecord(z.enum(['en', 'ja', 'zh-CN']), z.string().max(300)).optional(),
+  custom: z.record(z.string().max(200), z.string().max(2000)).optional(),
+}
+const fieldDefSchema = z.strictObject({
+  id: z.string().min(1).max(200),
+  projectId: z.string().min(1).max(200),
+  target: z.enum(['supplier', 'material', 'product', 'substance']),
+  labels: z.partialRecord(z.enum(['en', 'ja', 'zh-CN']), z.string().max(100)),
+  order: z.number().int().nonnegative(),
+})
+
 const projectSchema = z.strictObject({
   id,
   name: z.string().min(1).max(100),
@@ -53,6 +66,7 @@ const substanceSchema = z.strictObject({
   name: z.string().min(1).max(300),
   inputText: z.string().max(300),
   createdAt: z.iso.datetime(),
+  ...texts,
 })
 
 const stamp = z.iso.datetime()
@@ -64,6 +78,7 @@ const supplierSchema = z.strictObject({
   archived: z.boolean(),
   createdAt: stamp,
   updatedAt: stamp,
+  ...texts,
 })
 const itemSchema = z.strictObject({
   id,
@@ -75,6 +90,7 @@ const itemSchema = z.strictObject({
   archived: z.boolean(),
   createdAt: stamp,
   updatedAt: stamp,
+  ...texts,
 })
 const revisionSchema = z.strictObject({
   id,
@@ -245,25 +261,34 @@ const backupV4 = z.strictObject({
 })
 const recordsV5 = { ...recordsV4, sds: z.array(sdsSchema), sdsRevisions: z.array(sdsRevisionSchema) }
 const manifestV5 = { ...manifestV4, sds: size, sdsRevisions: size }
-/** Format 5 was written by 0.5.0, before custom masters existed. */
+/** Format 5 was written by 0.5.0, before custom fields existed. */
 const backupV5 = z.strictObject({
   ...envelope,
   formatVersion: z.literal(5),
   records: z.strictObject(recordsV5),
   manifest: z.strictObject(manifestV5),
 })
+const recordsV6 = { ...recordsV5, fieldDefs: z.array(fieldDefSchema) }
+const manifestV6 = { ...manifestV5, fieldDefs: size }
+/** Format 6 was written by 0.5.1, before custom masters existed. */
 const backupV6 = z.strictObject({
+  ...envelope,
+  formatVersion: z.literal(6),
+  records: z.strictObject(recordsV6),
+  manifest: z.strictObject(manifestV6),
+})
+const backupV7 = z.strictObject({
   ...envelope,
   formatVersion: z.literal(BACKUP_VERSION),
   records: z.strictObject({
-    ...recordsV5,
+    ...recordsV6,
     customMasters: z.array(masterSchema),
     customRecords: z.array(masterRecordSchema),
     itemLinks: z.array(itemLinkSchema),
   }),
-  manifest: z.strictObject({ ...manifestV5, customMasters: size, customRecords: size, itemLinks: size }),
+  manifest: z.strictObject({ ...manifestV6, customMasters: size, customRecords: size, itemLinks: size }),
 })
-export type Backup = z.infer<typeof backupV6>
+export type Backup = z.infer<typeof backupV7>
 
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`
@@ -314,6 +339,7 @@ export async function exportBackup(db: StudioDb, appVersion: string): Promise<Ba
     db.inputs,
     db.sds,
     db.sdsRevisions,
+    db.fieldDefs,
     db.customMasters,
     db.customRecords,
     db.itemLinks,
@@ -336,18 +362,20 @@ export async function exportBackup(db: StudioDb, appVersion: string): Promise<Ba
         db.inputs.toArray(),
         db.sds.toArray(),
         db.sdsRevisions.toArray(),
+        db.fieldDefs.toArray(),
         db.customMasters.toArray(),
         db.customRecords.toArray(),
         db.itemLinks.toArray(),
       ]),
   )
-  const [scenarios, ghsDatasets, reviews, inputs, sds, sdsRevisions, customMasters, customRecords, itemLinks] = comparisons as [
+  const [scenarios, ghsDatasets, reviews, inputs, sds, sdsRevisions, fieldDefs, customMasters, customRecords, itemLinks] = comparisons as [
     Scenario[],
     GhsDataset[],
     SubstanceReview[],
     EvaluationInput[],
     SdsRecord[],
     SdsRevision[],
+    FieldDef[],
     CustomMaster[],
     CustomRecord[],
     ItemLink[],
@@ -370,6 +398,7 @@ export async function exportBackup(db: StudioDb, appVersion: string): Promise<Ba
       inputs,
       sds,
       sdsRevisions,
+      fieldDefs,
       customMasters,
       customRecords,
       itemLinks,
@@ -388,6 +417,7 @@ export async function exportBackup(db: StudioDb, appVersion: string): Promise<Ba
       inputs: inputs.length,
       sds: sds.length,
       sdsRevisions: sdsRevisions.length,
+      fieldDefs: fieldDefs.length,
       customMasters: customMasters.length,
       customRecords: customRecords.length,
       itemLinks: itemLinks.length,
@@ -397,12 +427,12 @@ export async function exportBackup(db: StudioDb, appVersion: string): Promise<Ba
   return { ...body, integrity: { algorithm: 'SHA-256', digest: await digestOf(body) } }
 }
 
-type Parsed = z.infer<typeof backupV1> | z.infer<typeof backupV2> | z.infer<typeof backupV3> | z.infer<typeof backupV4> | z.infer<typeof backupV5> | Backup
+type Parsed = z.infer<typeof backupV1> | z.infer<typeof backupV2> | z.infer<typeof backupV3> | z.infer<typeof backupV4> | z.infer<typeof backupV5> | z.infer<typeof backupV6> | Backup
 
 /** Tables an older format did not have are empty. */
 function upgrade(parsed: Parsed): Backup {
   if (parsed.formatVersion === BACKUP_VERSION) return parsed as Backup
-  const added = ['substances', 'suppliers', 'items', 'revisions', 'scenarios', 'ghsDatasets', 'reviews', 'inputs', 'sds', 'sdsRevisions', 'customMasters', 'customRecords', 'itemLinks']
+  const added = ['substances', 'suppliers', 'items', 'revisions', 'scenarios', 'ghsDatasets', 'reviews', 'inputs', 'sds', 'sdsRevisions', 'fieldDefs', 'customMasters', 'customRecords', 'itemLinks']
   const records: Record<string, unknown> = { ...parsed.records }
   const manifest: Record<string, unknown> = { ...parsed.manifest }
   for (const table of added) {
@@ -501,7 +531,7 @@ export async function parseBackup(text: string): Promise<Backup> {
   if (!head.success) throw new BackupError('notBackup')
   if (head.data.formatVersion > BACKUP_VERSION) throw new BackupError('futureVersion')
 
-  const schemas = { 1: backupV1, 2: backupV2, 3: backupV3, 4: backupV4, 5: backupV5, 6: backupV6 } as const
+  const schemas = { 1: backupV1, 2: backupV2, 3: backupV3, 4: backupV4, 5: backupV5, 6: backupV6, 7: backupV7 } as const
   const parsed = schemas[head.data.formatVersion as keyof typeof schemas]?.safeParse(raw)
   if (!parsed?.success) throw new BackupError('invalid')
   const { integrity, ...body } = parsed.data
@@ -536,6 +566,9 @@ export async function parseBackup(text: string): Promise<Backup> {
     backup.manifest.inputs !== backup.records.inputs.length ||
     backup.manifest.sds !== backup.records.sds.length ||
     backup.manifest.sdsRevisions !== backup.records.sdsRevisions.length ||
+    backup.manifest.fieldDefs !== backup.records.fieldDefs.length ||
+    new Set(backup.records.fieldDefs.map((f) => f.id)).size !== backup.records.fieldDefs.length ||
+    backup.records.fieldDefs.some((f) => !projectIds.has(f.projectId)) ||
     backup.manifest.customMasters !== backup.records.customMasters.length ||
     backup.manifest.customRecords !== backup.records.customRecords.length ||
     backup.manifest.itemLinks !== backup.records.itemLinks.length ||
@@ -592,18 +625,31 @@ export async function restoreBackup(db: StudioDb, backup: Backup): Promise<numbe
   const itemIds = remap(backup.records.items, 'itm')
   const revisionIds = remap(backup.records.revisions, 'rev')
 
+  const fieldIds = new Map(backup.records.fieldDefs.map((f) => [f.id, newId('fld')]))
+  const fieldDefs = backup.records.fieldDefs.map((f) => ({ ...f, id: fieldIds.get(f.id)!, projectId: ids.get(f.projectId)! }))
+  /** Custom values follow their fields to the new IDs; a value without a field is dropped. */
+  const retext = <T extends { custom?: Record<string, string> }>(row: T): T =>
+    row.custom
+      ? {
+          ...row,
+          custom: Object.fromEntries(
+            Object.entries(row.custom).flatMap(([key, value]) => (fieldIds.has(key) ? [[fieldIds.get(key)!, value]] : [])),
+          ),
+        }
+      : row
+
   const substances: Substance[] = backup.records.substances.map((substance) => ({
-    ...substance,
+    ...retext(substance),
     id: substanceIds.get(substance.id)!,
     projectId: ids.get(substance.projectId)!,
   }))
   const suppliers = backup.records.suppliers.map((s) => ({
-    ...s,
+    ...retext(s),
     id: supplierIds.get(s.id)!,
     projectId: ids.get(s.projectId)!,
   }))
   const items = backup.records.items.map((i) => ({
-    ...i,
+    ...retext(i),
     id: itemIds.get(i.id)!,
     projectId: ids.get(i.projectId)!,
     supplierId: i.supplierId ? supplierIds.get(i.supplierId)! : null,
@@ -699,6 +745,7 @@ export async function restoreBackup(db: StudioDb, backup: Backup): Promise<numbe
       db.inputs,
       db.sds,
       db.sdsRevisions,
+      db.fieldDefs,
       db.customMasters,
       db.customRecords,
       db.itemLinks,
@@ -716,6 +763,7 @@ export async function restoreBackup(db: StudioDb, backup: Backup): Promise<numbe
       await db.inputs.bulkAdd(inputs)
       await db.sds.bulkAdd(sds)
       await db.sdsRevisions.bulkAdd(sdsRevisions)
+      await db.fieldDefs.bulkAdd(fieldDefs)
       await db.customMasters.bulkAdd(customMasters)
       await db.customRecords.bulkAdd(customRecords)
       await db.itemLinks.bulkAdd(itemLinks)

@@ -5,6 +5,8 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { useStudio } from '@/app/context'
 import { RecordDialog, type RecordForm } from '@/components/shared/RecordDialog'
+import { useFields } from '@/components/shared/useFields'
+import { labelOf, nameOf } from '@/lib/names'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import {
   AlertDialog,
@@ -70,6 +72,7 @@ function Detail({ item, data, masters }: { item: Item; data: Formulations; maste
   const [chosen, setChosen] = useState<string | null>(null)
   const [form, setForm] = useState<RecordForm | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
+  const fields = useFields(item.kind)
   const revisions = data.of(item.id)
   const newest = revisions.at(-1)
   const revision = revisions.find((r) => r.id === chosen) ?? newest
@@ -85,7 +88,14 @@ function Detail({ item, data, masters }: { item: Item; data: Formulations; maste
     }
   }
 
-  const fields = { code: item.code, name: item.name, supplierId: item.supplierId, links: linksOf(masters, item.kind, item.id) }
+  const values = {
+    code: item.code,
+    name: item.name,
+    supplierId: item.supplierId,
+    names: item.names,
+    custom: item.custom,
+    links: linksOf(masters, item.kind, item.id),
+  }
   const suppliers = item.kind === 'material' ? [...data.suppliers.values()] : undefined
 
   return (
@@ -96,7 +106,7 @@ function Detail({ item, data, masters }: { item: Item; data: Formulations; maste
       </Link>
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="text-xl font-semibold break-all">
-          {item.code} {item.name}
+          {item.code} {nameOf(item)}
         </h1>
         {item.archived && <Badge variant="outline">{t('formulation.archived')}</Badge>}
         <Button
@@ -105,8 +115,8 @@ function Detail({ item, data, masters }: { item: Item; data: Formulations; maste
           onClick={() =>
             setForm({
               title: t('formulation.edit'),
-              initial: fields,
-              save: (values) => updateItem(workspace, item.id, values, values.links),
+              initial: values,
+              save: (values) => updateItem(workspace, item.id, values),
             })
           }
         >
@@ -127,9 +137,9 @@ function Detail({ item, data, masters }: { item: Item; data: Formulations; maste
           onClick={() =>
             setForm({
               title: t('formulation.duplicateTitle', { name: item.code }),
-              initial: { ...fields, code: '' },
-              save: async (values) => {
-                const copy = await duplicateItem(workspace, item, revision, values.code, values.name, values.links)
+              initial: { ...values, code: '' },
+              save: async (next) => {
+                const copy = await duplicateItem(workspace, item, revision, next.code, next.name, next)
                 await navigate(`/${copy.kind}s/${copy.id}`)
               },
             })
@@ -141,8 +151,20 @@ function Detail({ item, data, masters }: { item: Item; data: Formulations; maste
       </div>
       {item.supplierId && (
         <p className="text-muted-foreground text-sm">
-          {t('formulation.supplier')}: {data.suppliers.get(item.supplierId)?.name}
+          {t('formulation.supplier')}: {nameOf(data.suppliers.get(item.supplierId) ?? { name: '' })}
         </p>
+      )}
+      {fields.some((f) => item.custom?.[f.id]) && (
+        <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
+          {fields
+            .filter((f) => item.custom?.[f.id])
+            .map((f) => (
+              <div key={f.id} className="contents">
+                <dt className="text-muted-foreground">{labelOf(f.labels)}</dt>
+                <dd className="break-all">{item.custom?.[f.id]}</dd>
+              </div>
+            ))}
+        </dl>
       )}
       {masters.of(item.kind).length > 0 && (
         <dl className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-sm">
@@ -252,6 +274,7 @@ function Detail({ item, data, masters }: { item: Item; data: Formulations; maste
       </Tabs>
       <RecordDialog
         form={form}
+        fields={fields}
         suppliers={suppliers}
         masters={masterChoices(masters, item.kind, form?.initial.links, t)}
         onClose={() => setForm(null)}
@@ -329,7 +352,7 @@ function Usage({ item, data }: { item: Item; data: Formulations }) {
                 <Link className="underline" to={`/${owner.kind}s/${owner.id}`}>
                   {owner.code} v{user.number}
                 </Link>{' '}
-                {owner.name} · {t('formulation.uses', { versions: used.map((r) => `v${r.number}`).join(', ') })}
+                {nameOf(owner)} · {t('formulation.uses', { versions: used.map((r) => `v${r.number}`).join(', ') })}
               </span>
               {latestOfOwner && newest && old.length > 0 && (
                 <Button

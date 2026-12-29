@@ -17,7 +17,7 @@ async function setUp(page: Page) {
   await page.getByRole('button', { name: 'New product' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Code').fill('P-1')
-  await dialog.getByLabel('Name').fill('Thinner')
+  await dialog.getByLabel('Name', { exact: true }).fill('Thinner')
   await dialog.getByRole('button', { name: 'Save' }).click()
   await page.getByLabel(/^Paste rows/).fill('108-88-3\t100')
   await page.getByRole('button', { name: 'Add pasted rows' }).click()

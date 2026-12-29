@@ -1,3 +1,4 @@
+import { compact, type CustomValues, type Names } from '@/lib/names'
 import { lineError, type Basis, type Line, type RevisionRef } from '@/lib/composition/model'
 import { databases, newId, type Item, type ItemKind, type Revision, type StudioDb, type Supplier, type Workspace } from './db'
 import { tracked } from './saveState'
@@ -28,10 +29,16 @@ export async function unique<T>(write: () => Promise<T>): Promise<T> {
 
 export async function saveSupplier(
   workspace: Workspace,
-  input: { id?: string; projectId: string; code: string; name: string },
+  input: { id?: string; projectId: string; code: string; name: string; names?: Names; custom?: CustomValues },
 ): Promise<void> {
   const db = databases[workspace]
-  const values = { code: input.code.trim(), name: input.name.trim(), updatedAt: now() }
+  const values = {
+    code: input.code.trim(),
+    name: input.name.trim(),
+    names: compact(input.names),
+    custom: compact(input.custom),
+    updatedAt: now(),
+  }
   await unique(async () => {
     if (input.id) await db.suppliers.update(input.id, values)
     else {
@@ -78,7 +85,15 @@ function draftOf(workspace: Workspace, item: Item, number: number, from?: { basi
 
 export async function createItem(
   workspace: Workspace,
-  input: { projectId: string; kind: ItemKind; code: string; name: string; supplierId: string | null },
+  input: {
+    projectId: string
+    kind: ItemKind
+    code: string
+    name: string
+    supplierId: string | null
+    names?: Names
+    custom?: CustomValues
+  },
   from?: { basis: Basis; lines: Line[] },
   links: Links = {},
 ): Promise<Item> {
@@ -88,6 +103,8 @@ export async function createItem(
     ...input,
     code: input.code.trim(),
     name: input.name.trim(),
+    names: compact(input.names),
+    custom: compact(input.custom),
     id: newId('itm', workspace),
     archived: false,
     createdAt: at,
@@ -106,8 +123,7 @@ export async function createItem(
 export async function updateItem(
   workspace: Workspace,
   id: string,
-  values: { code: string; name: string; supplierId: string | null },
-  links: Links = {},
+  values: { code: string; name: string; supplierId: string | null; names?: Names; custom?: CustomValues; links?: Links },
 ) {
   const db = databases[workspace]
   await unique(() =>
@@ -118,9 +134,11 @@ export async function updateItem(
         code: values.code.trim(),
         name: values.name.trim(),
         supplierId: values.supplierId,
+        names: compact(values.names),
+        custom: compact(values.custom),
         updatedAt: now(),
       })
-      await putLinks(db, item, links)
+      await putLinks(db, item, values.links ?? {})
     }),
   )
 }
@@ -196,10 +214,11 @@ export function duplicateItem(
   source: Revision | undefined,
   code: string,
   name: string,
-  links: Links = {},
+  extra: { names?: Names; custom?: CustomValues; links?: Links } = item,
 ) {
   const { projectId, kind, supplierId } = item
-  return createItem(workspace, { projectId, kind, supplierId, code, name }, source, links)
+  const { names, custom, links } = extra
+  return createItem(workspace, { projectId, kind, supplierId, code, name, names, custom }, source, links)
 }
 
 /** A revision that another one uses cannot be deleted. */

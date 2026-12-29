@@ -1,0 +1,451 @@
+{
+ "format": "chemilva-studio-backup",
+ "formatVersion": 6,
+ "createdAt": "2026-12-29T14:16:26.838Z",
+ "appVersion": "0.5.1",
+ "records": {
+  "projects": [
+   {
+    "id": "prj_79c6a135-8545-4960-9ccc-96cd01b78637",
+    "name": "Four",
+    "createdAt": "2026-12-29T00:00:00.000Z",
+    "updatedAt": "2026-12-29T00:00:00.000Z"
+   }
+  ],
+  "settings": [],
+  "substances": [
+   {
+    "id": "sub_9a9c01a7-e387-4942-be6e-c7f515318963",
+    "projectId": "prj_79c6a135-8545-4960-9ccc-96cd01b78637",
+    "cas": "108-88-3",
+    "name": "toluene",
+    "inputText": "108-88-3",
+    "createdAt": "2026-12-29T00:00:00.000Z"
+   }
+  ],
+  "suppliers": [],
+  "items": [
+   {
+    "id": "itm_fa2b5994-d93c-4b86-ac1d-e5b941df5c4e",
+    "projectId": "prj_79c6a135-8545-4960-9ccc-96cd01b78637",
+    "kind": "product",
+    "code": "P-1",
+    "name": "Thinner",
+    "supplierId": null,
+    "archived": false,
+    "createdAt": "2026-12-29T00:00:00.000Z",
+    "updatedAt": "2026-12-29T00:00:00.000Z",
+    "custom": {
+     "fld_a": "洗浄"
+    },
+    "names": {
+     "ja": "製品"
+    }
+   }
+  ],
+  "revisions": [
+   {
+    "id": "rev_c2154c4b-7c14-48aa-8956-974c5f2d4c4a",
+    "projectId": "prj_79c6a135-8545-4960-9ccc-96cd01b78637",
+    "itemId": "itm_fa2b5994-d93c-4b86-ac1d-e5b941df5c4e",
+    "number": 1,
+    "status": "issued",
+    "basis": "mass_percent",
+    "lines": [
+     {
+      "id": "l1",
+      "component": {
+       "kind": "substance",
+       "substanceId": "sub_9a9c01a7-e387-4942-be6e-c7f515318963"
+      },
+      "amount": {
+       "type": "exact",
+       "value": "100"
+      },
+      "unit": "percent",
+      "basis": "mass_percent",
+      "source": ""
+     }
+    ],
+    "note": "",
+    "createdAt": "2026-12-29T00:00:00.000Z",
+    "issuedAt": "2026-12-29T00:00:00.000Z"
+   }
+  ],
+  "scenarios": [],
+  "ghsDatasets": [],
+  "reviews": [],
+  "inputs": [
+   {
+    "itemId": "itm_fa2b5994-d93c-4b86-ac1d-e5b941df5c4e",
+    "projectId": "prj_79c6a135-8545-4960-9ccc-96cd01b78637",
+    "complete": true,
+    "state": "solid_or_liquid",
+    "viscosity": "",
+    "facts": {},
+    "factSource": ""
+   }
+  ],
+  "sds": [
+   {
+    "id": "sds_e19f2ae3-5e0b-4ebf-9149-43eb5d9e327d",
+    "projectId": "prj_79c6a135-8545-4960-9ccc-96cd01b78637",
+    "itemId": "itm_fa2b5994-d93c-4b86-ac1d-e5b941df5c4e",
+    "title": "Five",
+    "createdAt": "2026-12-29T00:00:00.000Z",
+    "updatedAt": "2026-12-29T00:00:00.000Z"
+   }
+  ],
+  "sdsRevisions": [
+   {
+    "id": "sdv_481cc70e-fc7b-4dda-973a-7199903fdaff",
+    "projectId": "prj_79c6a135-8545-4960-9ccc-96cd01b78637",
+    "sdsId": "sds_e19f2ae3-5e0b-4ebf-9149-43eb5d9e327d",
+    "productRevisionId": "rev_c2154c4b-7c14-48aa-8956-974c5f2d4c4a",
+    "number": 1,
+    "status": "issued",
+    "reason": "",
+    "document": {
+     "schema_version": 1,
+     "id": "synthetic-sds-qa",
+     "revision": "1",
+     "issued_on": "2026-12-27",
+     "supersedes": null,
+     "language": "en",
+     "jurisdiction": "TEST",
+     "product": {
+      "id": "QA-ONLY",
+      "name": "Synthetic QA material",
+      "cas": "9999999-99-5",
+      "recommended_uses": "Software testing only"
+     },
+     "supplier": {
+      "name": "Fictional QA supplier",
+      "address": "Fictional QA address",
+      "contact": "qa@example.invalid",
+      "emergency_contact": "QA placeholder; not an emergency service"
+     },
+     "composition": {
+      "complete": true,
+      "components": [
+       {
+        "id": "a",
+        "name": "Synthetic QA material",
+        "cas": "9999999-99-5",
+        "identity_note": "Fictional QA identity",
+        "concentration": {
+         "min": 100,
+         "max": 100,
+         "basis": "mass_percent"
+        },
+        "references": [
+         {
+          "source_id": "qa",
+          "locator": "authored QA fixture"
+         }
+        ]
+       }
+      ]
+     },
+     "sections": [
+      {
+       "number": 1,
+       "state": "reported",
+       "text": "Synthetic QA placeholder for section 1; not safety advice.",
+       "references": [
+        {
+         "source_id": "qa",
+         "locator": "authored QA fixture"
+        }
+       ]
+      },
+      {
+       "number": 2,
+       "state": "reported",
+       "text": "Synthetic QA placeholder for section 2; not safety advice.",
+       "references": [
+        {
+         "source_id": "qa",
+         "locator": "authored QA fixture"
+        }
+       ]
+      },
+      {
+       "number": 3,
+       "state": "reported",
+       "text": "Synthetic QA placeholder for section 3; not safety advice.",
+       "references": [
+        {
+         "source_id": "qa",
+         "locator": "authored QA fixture"
+        }
+       ]
+      },
+      {
+       "number": 4,
+       "state": "reported",
+       "text": "Synthetic QA placeholder for section 4; not safety advice.",
+       "references": [
+        {
+         "source_id": "qa",
+         "locator": "authored QA fixture"
+        }
+       ]
+      },
+      {
+       "number": 5,
+       "state": "reported",
+       "text": "Synthetic QA placeholder for section 5; not safety advice.",
+       "references": [
+        {
+         "source_id": "qa",
+         "locator": "authored QA fixture"
+        }
+       ]
+      },
+      {
+       "number": 6,
+       "state": "reported",
+       "text": "Synthetic QA placeholder for section 6; not safety advice.",
+       "references": [
+        {
+         "source_id": "qa",
+         "locator": "authored QA fixture"
+        }
+       ]
+      },
+      {
+       "number": 7,
+       "state": "reported",
+       "text": "Synthetic QA placeholder for section 7; not safety advice.",
+       "references": [
+        {
+         "source_id": "qa",
+         "locator": "authored QA fixture"
+        }
+       ]
+      },
+      {
+       "number": 8,
+       "state": "reported",
+       "text": "Synthetic QA placeholder for section 8; not safety advice.",
+       "references": [
+        {
+         "source_id": "qa",
+         "locator": "authored QA fixture"
+        }
+       ]
+      },
+      {
+       "number": 9,
+       "state": "reported",
+       "text": "Synthetic QA placeholder for section 9; not safety advice.",
+       "references": [
+        {
+         "source_id": "qa",
+         "locator": "authored QA fixture"
+        }
+       ]
+      },
+      {
+       "number": 10,
+       "state": "reported",
+       "text": "Synthetic QA placeholder for section 10; not safety advice.",
+       "references": [
+        {
+         "source_id": "qa",
+         "locator": "authored QA fixture"
+        }
+       ]
+      },
+      {
+       "number": 11,
+       "state": "reported",
+       "text": "Synthetic QA placeholder for section 11; not safety advice.",
+       "references": [
+        {
+         "source_id": "qa",
+         "locator": "authored QA fixture"
+        }
+       ]
+      },
+      {
+       "number": 12,
+       "state": "reported",
+       "text": "Synthetic QA placeholder for section 12; not safety advice.",
+       "references": [
+        {
+         "source_id": "qa",
+         "locator": "authored QA fixture"
+        }
+       ]
+      },
+      {
+       "number": 13,
+       "state": "reported",
+       "text": "Synthetic QA placeholder for section 13; not safety advice.",
+       "references": [
+        {
+         "source_id": "qa",
+         "locator": "authored QA fixture"
+        }
+       ]
+      },
+      {
+       "number": 14,
+       "state": "reported",
+       "text": "Synthetic QA placeholder for section 14; not safety advice.",
+       "references": [
+        {
+         "source_id": "qa",
+         "locator": "authored QA fixture"
+        }
+       ]
+      },
+      {
+       "number": 15,
+       "state": "reported",
+       "text": "Synthetic QA placeholder for section 15; not safety advice.",
+       "references": [
+        {
+         "source_id": "qa",
+         "locator": "authored QA fixture"
+        }
+       ]
+      },
+      {
+       "number": 16,
+       "state": "reported",
+       "text": "Synthetic QA placeholder for section 16; not safety advice.",
+       "references": [
+        {
+         "source_id": "qa",
+         "locator": "authored QA fixture"
+        }
+       ]
+      }
+     ],
+     "properties": [
+      {
+       "section": 9,
+       "name": "QA property",
+       "kind": "predicted",
+       "value": "1.0",
+       "unit": "dimensionless",
+       "conditions": "Synthetic QA only",
+       "method": "Fictional test model, version 1",
+       "references": [
+        {
+         "source_id": "qa",
+         "locator": "authored QA fixture"
+        }
+       ]
+      }
+     ],
+     "ghs": [
+      {
+       "subject": {
+        "kind": "product"
+       },
+       "source_id": "qa",
+       "record": {
+        "id": "synthetic-A",
+        "names": [
+         "Synthetic QA material"
+        ],
+        "cas_numbers": [
+         "9999999-99-5"
+        ],
+        "source_cas_raw": "9999999-99-5",
+        "classifications": [
+         {
+          "endpoint": "Synthetic QA endpoint",
+          "raw": "区分1（条件A）、区分3（条件B）",
+          "state": "classified",
+          "categories": [
+           "1",
+           "3"
+          ],
+          "label_elements_reported": true,
+          "hazard_statements": [
+           {
+            "code": "H225",
+            "text": "Synthetic test statement; not chemical advice"
+           }
+          ],
+          "precautionary_statements": [
+           {
+            "code": "P303+P361+P353",
+            "text": "Synthetic test statement"
+           }
+          ],
+          "pictograms": [
+           "GHS02"
+          ],
+          "signal_words": [
+           "危険",
+           "警告"
+          ],
+          "classified_in": null,
+          "guidance": null,
+          "source_locator": "synthetic-only"
+         }
+        ]
+       }
+      }
+     ],
+     "regulations": [],
+     "sources": {
+      "qa": {
+       "publisher": "Synthetic test fixture; not chemical hazard information",
+       "title": "Synthetic QA only",
+       "url": "https://example.invalid/synthetic-fixture",
+       "download_url": "https://example.invalid/synthetic-fixture",
+       "terms_url": "https://example.invalid/synthetic-fixture",
+       "retrieved_on": "2026-12-27",
+       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+       "attribution": "Original synthetic test data by chematic; no publisher claims",
+       "transformation": "Synthetic parser/API test only; never a production catalog"
+      }
+     }
+    },
+    "manual": [],
+    "logo": "",
+    "createdAt": "2026-12-29T00:00:00.000Z",
+    "issuedAt": "2026-12-29T00:00:00.000Z"
+   }
+  ],
+  "fieldDefs": [
+   {
+    "id": "fld_a",
+    "projectId": "prj_79c6a135-8545-4960-9ccc-96cd01b78637",
+    "target": "product",
+    "labels": {
+     "ja": "用途"
+    },
+    "order": 0
+   }
+  ],
+  "attachments": []
+ },
+ "manifest": {
+  "projects": 1,
+  "settings": 0,
+  "substances": 1,
+  "suppliers": 0,
+  "items": 1,
+  "revisions": 1,
+  "scenarios": 0,
+  "ghsDatasets": 0,
+  "reviews": 0,
+  "inputs": 1,
+  "sds": 1,
+  "sdsRevisions": 1,
+  "fieldDefs": 1,
+  "attachments": []
+ },
+ "integrity": {
+  "algorithm": "SHA-256",
+  "digest": "47c76111418b7ec35302ca50616dea25d214ee4e4397c4eea7bc43d419667983"
+ }
+}

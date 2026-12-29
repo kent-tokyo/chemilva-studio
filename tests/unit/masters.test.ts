@@ -62,12 +62,12 @@ describe('choices on items', () => {
       Object.fromEntries((await db.itemLinks.where('itemId').equals(itemId).toArray()).map((l) => [l.masterId, l.recordId]))
     const values = { code: 'LP', name: 'P', supplierId: null }
     const item = await createItem('real', { ...values, projectId: 'p', kind: 'product' }, undefined, { [a.id]: ra, [b.id]: rb })
-    const copy = await duplicateItem('real', item, undefined, 'LP2', 'P', { [a.id]: ra })
+    const copy = await duplicateItem('real', item, undefined, 'LP2', 'P', { links: { [a.id]: ra } })
     expect(await links(copy.id)).toEqual({ [a.id]: ra })
-    await updateItem('real', item.id, values, { [a.id]: null })
+    await updateItem('real', item.id, { ...values, links: { [a.id]: null } })
     expect(await links(item.id)).toEqual({ [b.id]: rb })
     // A refused save must not change the choices either.
-    await expect(updateItem('real', item.id, { ...values, code: 'LP2' }, { [b.id]: null })).rejects.toBeInstanceOf(DuplicateCode)
+    await expect(updateItem('real', item.id, { ...values, code: 'LP2', links: { [b.id]: null } })).rejects.toBeInstanceOf(DuplicateCode)
     expect(await links(item.id)).toEqual({ [b.id]: rb })
     await deleteRevision('real', (await db.revisions.where('itemId').equals(item.id).first())!.id)
     expect(await links(item.id)).toEqual({})

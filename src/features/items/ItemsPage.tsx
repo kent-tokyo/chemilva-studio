@@ -4,6 +4,9 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { useStudio } from '@/app/context'
 import { DataTable, type Column } from '@/components/shared/DataTable'
+import { FieldsDialog } from '@/components/shared/FieldsDialog'
+import { fieldColumns, useFields } from '@/components/shared/useFields'
+import { allNames, nameOf } from '@/lib/names'
 import { NeedProject } from '@/components/shared/NeedProject'
 import { RecordDialog, type RecordForm } from '@/components/shared/RecordDialog'
 import { RowMenu } from '@/components/shared/RowMenu'
@@ -17,7 +20,7 @@ import { createItem, duplicateItem, setArchived } from '@/lib/db/formulations'
 import { useFormulations } from './useFormulations'
 
 const rowId = (i: Item) => i.id
-const rowName = (i: Item) => `${i.code} ${i.name}`
+const rowName = (i: Item) => `${i.code} ${nameOf(i)}`
 
 export function ItemsPage({ kind }: { kind: ItemKind }) {
   const { t } = useTranslation()
@@ -25,6 +28,7 @@ export function ItemsPage({ kind }: { kind: ItemKind }) {
   const { workspace, active } = useStudio()
   const data = useFormulations()
   const masters = useMasters()
+  const fields = useFields(kind)
   const [form, setForm] = useState<RecordForm | null>(null)
   const [archived, setShowArchived] = useState(false)
   const rows = useMemo(
@@ -63,11 +67,14 @@ export function ItemsPage({ kind }: { kind: ItemKind }) {
           </Button>
         ),
       },
-      { id: 'name', label: t('formulation.name'), fixed: true, value: (i) => i.name, className: 'whitespace-normal' },
+      { id: 'name', label: t('formulation.name'), fixed: true, value: (i) => nameOf(i), search: allNames, className: 'whitespace-normal' },
       {
         id: 'supplier',
         label: t('formulation.supplier'),
-        value: (i) => (i.supplierId ? (data?.suppliers.get(i.supplierId)?.name ?? '') : ''),
+        value: (i) => {
+          const supplier = i.supplierId ? data?.suppliers.get(i.supplierId) : undefined
+          return supplier ? nameOf(supplier) : ''
+        },
         className: 'max-lg:hidden',
         hidden: kind === 'product',
       },
@@ -84,8 +91,9 @@ export function ItemsPage({ kind }: { kind: ItemKind }) {
         value: (i) => t(i.archived ? 'formulation.archived' : 'formulation.inUse'),
         className: 'max-lg:hidden',
       },
+      ...fieldColumns<Item>(fields),
     ]
-  }, [t, data, masters, kind, openItem])
+  }, [t, data, masters, kind, openItem, fields])
 
   const rowActions = useCallback(
     (item: Item) => (
@@ -98,11 +106,9 @@ export function ItemsPage({ kind }: { kind: ItemKind }) {
             () =>
               setForm({
                 title: t('formulation.duplicateTitle', { name: item.code }),
-                initial: { code: '', name: item.name, supplierId: item.supplierId, links: linksOf(masters, kind, item.id) },
+                initial: { code: '', name: item.name, supplierId: item.supplierId, names: item.names, custom: item.custom, links: linksOf(masters, kind, item.id) },
                 save: async (values) =>
-                  openItem(
-                    await duplicateItem(workspace, item, data?.of(item.id).at(-1), values.code, values.name, values.links),
-                  ),
+                  openItem(await duplicateItem(workspace, item, data?.of(item.id).at(-1), values.code, values.name, values)),
               }),
           ],
           [
@@ -120,10 +126,13 @@ export function ItemsPage({ kind }: { kind: ItemKind }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">{t(`nav.${kind}s`)}</h1>
         {active && (
-          <Button onClick={add}>
-            <Plus aria-hidden />
-            {newTitle}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <FieldsDialog key={kind} target={kind} />
+            <Button onClick={add}>
+              <Plus aria-hidden />
+              {newTitle}
+            </Button>
+          </div>
         )}
       </div>
       {!active ? (
@@ -146,6 +155,7 @@ export function ItemsPage({ kind }: { kind: ItemKind }) {
       )}
       <RecordDialog
         form={form}
+        fields={fields}
         suppliers={kind === 'material' ? suppliers : undefined}
         masters={masterChoices(masters, kind, form?.initial.links, t)}
         onClose={() => setForm(null)}

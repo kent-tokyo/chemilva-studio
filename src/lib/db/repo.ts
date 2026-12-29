@@ -1,3 +1,4 @@
+import { compact, type CustomValues, type Names } from '@/lib/names'
 import { defaultLanguage, isLanguage, type Language } from '@/i18n'
 import { databases, newId, type Project, type Workspace } from './db'
 import { tracked } from './saveState'
@@ -66,6 +67,20 @@ export async function registerSubstance(
     if ((error as Error).name === 'ConstraintError') throw new DuplicateSubstance()
     throw error
   }
+}
+
+export async function updateSubstance(
+  workspace: Workspace,
+  id: string,
+  values: { name: string; names?: Names; custom?: CustomValues },
+) {
+  await tracked(() =>
+    databases[workspace].substances.update(id, {
+      name: values.name.trim(),
+      names: compact(values.names),
+      custom: compact(values.custom),
+    }),
+  )
 }
 
 export async function openSample(name: string) {

@@ -1,6 +1,7 @@
 import Dexie, { type EntityTable, type Table } from 'dexie'
 import type { Basis, Line } from '@/lib/composition/model'
 import type { SdsDocument } from '@/lib/sds/model'
+import type { CustomValues, Names } from '@/lib/names'
 
 export type Workspace = 'real' | 'demo'
 
@@ -34,6 +35,10 @@ export interface Substance {
   /** What the user typed, kept as entered. */
   inputText: string
   createdAt: string
+  /** The name in other UI languages; `name` is the base name. */
+  names?: Names
+  /** Values of custom fields, by field id. */
+  custom?: CustomValues
 }
 
 export interface Supplier {
@@ -44,6 +49,10 @@ export interface Supplier {
   archived: boolean
   createdAt: string
   updatedAt: string
+  /** The name in other UI languages; `name` is the base name. */
+  names?: Names
+  /** Values of custom fields, by field id. */
+  custom?: CustomValues
 }
 
 export type ItemKind = 'material' | 'product'
@@ -58,6 +67,10 @@ export interface Item {
   archived: boolean
   createdAt: string
   updatedAt: string
+  /** The name in other UI languages; `name` is the base name. */
+  names?: Names
+  /** Values of custom fields, by field id. */
+  custom?: CustomValues
 }
 
 /** A draft can change; an issued revision never does. */
@@ -156,6 +169,17 @@ export interface SdsRevision {
   issuedAt: string | null
 }
 
+export type FieldTarget = 'supplier' | 'material' | 'product' | 'substance'
+
+/** A field the user added to one master, named per language. */
+export interface FieldDef {
+  id: string
+  projectId: string
+  target: FieldTarget
+  labels: Names
+  order: number
+}
+
 export type FieldType = 'text' | 'number' | 'date'
 
 /** A field the user defined. Records refer to it by ID, so a new name keeps the data. */
@@ -205,6 +229,7 @@ export type StudioDb = Dexie & {
   customMasters: EntityTable<CustomMaster, 'id'>
   customRecords: EntityTable<CustomRecord, 'id'>
   itemLinks: Table<ItemLink, [string, string]>
+  fieldDefs: EntityTable<FieldDef, 'id'>
   sds: EntityTable<SdsRecord, 'id'>
   sdsRevisions: EntityTable<SdsRevision, 'id'>
   scenarios: EntityTable<Scenario, 'id'>
@@ -237,7 +262,8 @@ export function createDb(name: string): StudioDb {
     inputs: 'itemId, projectId',
   })
   db.version(5).stores({ sds: 'id, projectId', sdsRevisions: 'id, projectId, sdsId, productRevisionId' })
-  db.version(6).stores({
+  db.version(6).stores({ fieldDefs: 'id, projectId' })
+  db.version(7).stores({
     customMasters: 'id, projectId, &[projectId+name]',
     customRecords: 'id, projectId, masterId, &[masterId+code]',
     itemLinks: '[itemId+masterId], itemId, projectId',
@@ -251,6 +277,6 @@ export const databases: Record<Workspace, StudioDb> = {
   demo: createDb('chemilva-studio-demo'),
 }
 
-export function newId(kind: 'prj' | 'att' | 'sub' | 'sup' | 'itm' | 'rev' | 'scn' | 'ghs' | 'rvw' | 'sds' | 'sdv' | 'mst' | 'mrc', workspace: Workspace = 'real'): string {
+export function newId(kind: 'prj' | 'att' | 'sub' | 'sup' | 'itm' | 'rev' | 'scn' | 'ghs' | 'rvw' | 'sds' | 'sdv' | 'fld' | 'mst' | 'mrc', workspace: Workspace = 'real'): string {
   return `${workspace === 'demo' ? 'demo_' : ''}${kind}_${crypto.randomUUID()}`
 }

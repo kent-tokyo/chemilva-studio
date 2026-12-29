@@ -1,4 +1,4 @@
-# カスタムマスタ（0.5.1）
+# カスタムマスタ（0.5.2）
 
 2026-12-29 実施。Phase 外の追加機能（kent の依頼）。部門や保管場所などのマスタを利用者が画面で定義し、原料と製品に紐づける。
 
@@ -13,8 +13,8 @@
 
 ## 保存形式
 
-- DB 版 6：`customMasters`、`customRecords`、`itemLinks`。
-- バックアップ形式 6。形式 1〜5 も読める（`tests/fixtures/backup-v5.json` は 0.5.0 のコードで作成）。
+- DB 版 7：`customMasters`、`customRecords`、`itemLinks`。
+- バックアップ形式 7。形式 1〜6 も読める（`tests/fixtures/backup-v6.json` は 0.5.1 のコードで作成）。
 
 ## あわせて直した不具合
 
@@ -22,7 +22,7 @@
 
 ## 実行結果
 
-`npm run lint`、`npm run typecheck`、`npm test`（53件）、`npm run build`、`npm run test:e2e`（29件、Chromium）はすべて成功。ロケール未設定の Linux では Chromium が日本語のファイル名を付けられず E2E が1件失敗するため、`LC_ALL=C.UTF-8` を付けて実行する。
+`npm run lint`、`npm run typecheck`、`npm test`（56件）、`npm run build`、`npm run test:e2e`（30件、Chromium）はすべて成功。ロケール未設定の Linux では Chromium が日本語のファイル名を付けられず E2E が1件失敗するため、`LC_ALL=C.UTF-8` を付けて実行する。
 
 ## 画面確認
 
@@ -32,4 +32,5 @@
 
 - 定義ファイルの共有とコード型プラグインは依頼の対象外。
 - 仕入先への紐づけ、1マスタからの複数選択、選択肢型の項目、必須項目の指定はない。
-- 仕入先・原料・製品そのものへの自由項目の追加（Phase 05 の引継ぎ事項）は未実装。別ブランチで進める場合、DB 版とバックアップ形式は 7 以降を使う。
+- 0.5.1 の自由項目は、既存のマスタに項目を足す機能。カスタムマスタはマスタ自体を増やす機能で、項目名と名称の言語別入力にはまだ対応しない。
+- 次にテーブルを増やすときは、DB 版とバックアップ形式に 8 を使う。
