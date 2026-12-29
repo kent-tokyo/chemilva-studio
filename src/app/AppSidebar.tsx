@@ -1,4 +1,6 @@
-import { Atom, HardHat, Warehouse, Forklift, Ship, Contact, Library, TriangleAlert, Boxes, ChevronsUpDown, Database, FileText, Package, Truck, FlaskConical, FolderKanban, FolderPlus, Inbox, Tag, ListChecks, Rows3, Scale, Settings } from 'lucide-react'
+import {
+  ClipboardList,
+  Factory, Atom, HardHat, Warehouse, Forklift, Ship, Contact, Library, TriangleAlert, Boxes, ChevronsUpDown, Database, FileText, Package, Truck, FlaskConical, FolderKanban, FolderPlus, Inbox, Tag, ListChecks, Rows3, Scale, Settings } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -52,6 +54,8 @@ export function AppSidebar() {
     { to: '/transport', label: t('nav.transport'), icon: Forklift },
     { to: '/inventory', label: t('nav.inventory'), icon: Warehouse },
     { to: '/safety', label: t('nav.safety'), icon: HardHat },
+    { to: '/reports/contents', label: t('nav.contents'), icon: ClipboardList },
+    { to: '/reports/prtr', label: t('nav.prtr'), icon: Factory },
     { to: '/imports', label: t('nav.imports'), icon: ListChecks },
     { to: '/ghs', label: t('nav.ghs'), icon: Database },
     { to: '/settings', label: t('nav.settings'), icon: Settings },

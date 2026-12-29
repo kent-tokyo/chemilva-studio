@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 
 const routes = [
   '/', '/substances', '/suppliers', '/materials', '/products', '/masters', '/sds', '/sds/inbox', '/sds/new', '/labels',
-  '/regulations', '/regulations/datasets', '/impact', '/customer-lists', '/inventory', '/safety', '/safety/new', '/trade', '/transport', '/imports', '/ghs', '/settings',
+  '/regulations', '/regulations/datasets', '/impact', '/customer-lists', '/inventory', '/safety', '/safety/new', '/reports/contents', '/reports/contents/new', '/reports/prtr', '/trade', '/transport', '/imports', '/ghs', '/settings',
 ]
 
 test('no serious accessibility violation on any main screen', async ({ page }) => {
