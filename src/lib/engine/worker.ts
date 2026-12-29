@@ -1,5 +1,6 @@
 import init, {
   classify_mixture_json,
+  composition_expand_json,
   ghs_endpoint_label,
   ghs_lookup_json,
   GhsCatalog,
@@ -14,7 +15,7 @@ import init, {
   sds_validate_detailed_json,
 } from '@kent-tokyo/chemilva'
 import wasmUrl from '@kent-tokyo/chemilva/chemilva_wasm_bg.wasm?url'
-import { classificationSchema, fromMhlwSchema, ghsLookupSchema, lookupSchema, mixtureReportSchema, assessmentSchema, sdsDiffSchema, sdsReportSchema, toMhlwSchema, type EngineRequest, type EngineResponse } from './schema'
+import { classificationSchema, fromMhlwSchema, ghsLookupSchema, lookupSchema, mixtureReportSchema, assessmentSchema, expansionSchema, sdsDiffSchema, sdsReportSchema, toMhlwSchema, type EngineRequest, type EngineResponse } from './schema'
 import { availableLaws, labelsFor, screenItems } from './screen'
 
 let ready: Promise<unknown> | undefined
@@ -99,6 +100,15 @@ function run(request: EngineRequest): { data: unknown; codes: string[] } {
         ),
       )
       return { data, codes: [] }
+    }
+    case 'expand': {
+      // Refused input (for example amounts above 100 percent) is an answer, not an engine failure.
+      try {
+        const expansion = expansionSchema.parse(JSON.parse(composition_expand_json(JSON.stringify(request.input))))
+        return { data: { ok: true, expansion }, codes: [] }
+      } catch (error) {
+        return { data: { ok: false, message: String(error) }, codes: [] }
+      }
     }
     case 'lookup': {
       const json = regulatory_lookup_json(JSON.stringify(request.query), request.jurisdiction, request.asOf)

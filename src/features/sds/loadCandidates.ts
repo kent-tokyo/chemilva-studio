@@ -1,7 +1,9 @@
 import i18n from '@/i18n'
+import { expandedLines, toCompositionInput } from '@/lib/composition/expansion'
+import type { Line } from '@/lib/composition/model'
 import type { Item, Revision, Substance, Workspace } from '@/lib/db/db'
 import { databases } from '@/lib/db/db'
-import { ghsLookup, listLaws, screen } from '@/lib/engine/client'
+import { expand, ghsLookup, listLaws, screen } from '@/lib/engine/client'
 import { sha256 } from '@/lib/io/backup'
 import { buildCandidates, type Candidates, type GhsHit, type RegulationHit } from '@/lib/sds/candidates'
 import type { SdsSource } from '@/lib/sds/model'
@@ -24,9 +26,18 @@ export async function loadCandidates(input: {
 }): Promise<Candidates> {
   const { workspace, item, revision, substances, jurisdiction, today } = input
   const db = databases[workspace]
+  // A refused expansion leaves the material rows out, and they are reported as omitted.
+  let expanded: Line[] | undefined
+  if (revision.lines.some((l) => l.component.kind === 'material')) {
+    const revisions = await db.revisions.where('projectId').equals(item.projectId).toArray()
+    const answer = await expand(
+      toCompositionInput(revision, new Map(revisions.map((r) => [r.id, r])), new Map([...substances.values()].map((s) => [s.id, s.cas]))),
+    )
+    if (answer.ok) expanded = expandedLines(answer.expansion, new Map([...substances.values()].map((s) => [s.cas, s.id])))
+  }
   const cas = [
     ...new Set(
-      revision.lines.flatMap((l) => (l.component.kind === 'substance' ? [substances.get(l.component.substanceId)?.cas ?? ''] : [])),
+      (expanded ?? revision.lines).flatMap((l) => (l.component.kind === 'substance' ? [substances.get(l.component.substanceId)?.cas ?? ''] : [])),
     ),
   ].filter(Boolean)
 
@@ -65,6 +76,7 @@ export async function loadCandidates(input: {
   const evaluation = await db.inputs.get(item.id)
   const language = input.language as 'en' | 'ja' | 'zh-CN'
   return buildCandidates({
+    expanded,
     item,
     revision,
     substances,

@@ -1,4 +1,5 @@
 import engine from '@kent-tokyo/chemilva/package.json'
+import type { CompositionInput } from '@/lib/composition/expansion'
 import type { Query } from './cas'
 import type {
   Classification,
@@ -9,6 +10,7 @@ import type {
   SdsChange,
   RawAssessment,
   EngineResponse,
+  Expansion,
   LabelMap,
   Lookup,
   ScreenItem,
@@ -99,6 +101,13 @@ export async function checkDatasets(datasets: string) {
 export async function ghsLookup(datasets: string, cas: string[], jurisdiction: string, asOf: string) {
   const request = { type: 'ghsLookup', datasets, cas, jurisdiction, asOf } as const
   return (await call(request)).data as Answer<GhsLookup[]>
+}
+
+export type ExpandOutcome = { ok: true; expansion: Expansion } | { ok: false; message: string }
+
+export async function expand(input: CompositionInput) {
+  const { data } = await call({ type: 'expand', input })
+  return data as ExpandOutcome
 }
 
 export async function screen(items: ScreenItem[], laws: string[], asOf: string) {

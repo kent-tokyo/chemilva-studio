@@ -1,12 +1,14 @@
 import { nameOf } from '@/lib/names'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { expandedLines, toCompositionInput } from '@/lib/composition/expansion'
+import type { Revision } from '@/lib/db/db'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Spinner } from '@/components/ui/spinner'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { classify, engineVersion, evaluateMixture, type Answer, type ClassifyResult } from '@/lib/engine/client'
+import { classify, engineVersion, evaluateMixture, expand, type ExpandOutcome, type Answer, type ClassifyResult } from '@/lib/engine/client'
 import type { LabelMap, MixtureReport, Verdict } from '@/lib/engine/schema'
 import { classifyInput, mixtureInput, needsExpansion, type Candidate, type EvaluationContext } from '@/lib/evaluation/input'
 import { sha256 } from '@/lib/io/backup'
@@ -65,7 +67,42 @@ function useEvaluations(columns: Column[], context: EvaluationContext, asOf: str
   return answer?.signature === signature ? answer.results : null
 }
 
-export function Results({ columns, context, asOf }: { columns: Column[]; context: EvaluationContext; asOf: string }) {
+type Expanded = Column & { pending?: boolean; refused?: string; unknown?: boolean }
+
+/** Columns holding materials, replaced by the engine's totals per substance. */
+function useExpanded(columns: Column[], context: EvaluationContext, revisions: Map<string, Revision>): Expanded[] {
+  const casOf = new Map([...context.substances.values()].map((s) => [s.id, s.cas]))
+  const inputs = columns.map((c) =>
+    needsExpansion(c) ? toCompositionInput({ id: c.key, basis: c.basis, lines: c.lines }, revisions, casOf) : null,
+  )
+  const signature = JSON.stringify(inputs)
+  const [answer, setAnswer] = useState<{ signature: string; outcomes: (ExpandOutcome | null)[] } | null>(null)
+
+  useEffect(() => {
+    let current = true
+    const wanted = JSON.parse(signature) as typeof inputs
+    void Promise.all(
+      wanted.map((input) => (input ? expand(input).catch((e: unknown) => ({ ok: false as const, message: String(e) })) : null)),
+    ).then((outcomes) => {
+      if (current) setAnswer({ signature, outcomes })
+    })
+    return () => {
+      current = false
+    }
+  }, [signature])
+
+  const idOf = new Map([...context.substances.values()].map((s) => [s.cas, s.id]))
+  return columns.map((column, i) => {
+    if (!inputs[i]) return column
+    const outcome = answer?.signature === signature ? answer.outcomes[i] : null
+    if (!outcome) return { ...column, pending: true }
+    if (!outcome.ok) return { ...column, refused: outcome.message }
+    return { ...column, lines: expandedLines(outcome.expansion, idOf), unknown: Boolean(outcome.expansion.unknown) }
+  })
+}
+
+export function Results({ columns: entered, context, asOf, revisions }: { columns: Column[]; context: EvaluationContext; asOf: string; revisions: Map<string, Revision> }) {
+  const columns = useExpanded(entered, context, revisions)
   const { t, i18n } = useTranslation()
   const [ruleBook, setRuleBook] = useState<'jis' | 'clp'>('jis')
   const results = useEvaluations(columns, context, asOf, ruleBook)
@@ -89,8 +126,12 @@ export function Results({ columns, context, asOf }: { columns: Column[]; context
     </TableHeader>
   )
 
-  const unavailable = (column: Column) =>
-    needsExpansion(column) ? t('compare.needsExpansion') : column.lines.length === 0 ? t('compare.empty') : null
+  const unavailable = (column: Expanded) =>
+    column.refused
+      ? `${t('formulation.totalsRefused')} ${column.refused}`
+      : column.lines.length === 0
+        ? t('compare.empty')
+        : null
 
   const reports = columns.map((c) => results?.[c.key])
   const endpoints = reports.flatMap((r) => (r?.classification?.ok ? [r.classification.value] : []))[0]
@@ -110,7 +151,8 @@ export function Results({ columns, context, asOf }: { columns: Column[]; context
           </Alert>
         ) : null,
       )}
-      {!results && <Spinner aria-label={t('common.loading')} />}
+      {columns.some((c) => c.unknown) && <p className="text-muted-foreground">{t('formulation.unknownNote')}</p>}
+      {(!results || columns.some((c) => c.pending)) && <Spinner aria-label={t('common.loading')} />}
       {results &&
         columns.map((column) => {
           const { classification, mixture } = results[column.key]!

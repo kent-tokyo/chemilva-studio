@@ -22,9 +22,10 @@ import { Field, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { useLabel } from '@/features/regulations/useLaws'
 import { Choice, Text } from '@/features/sds/fields'
+import { toCompositionInput } from '@/lib/composition/expansion'
 import { databases, type CustomerList } from '@/lib/db/db'
 import { loadProducts, saveCustomerList } from '@/lib/db/impact'
-import { listLaws, screen } from '@/lib/engine/client'
+import { expand, listLaws, screen } from '@/lib/engine/client'
 import type { LabelMap } from '@/lib/engine/schema'
 import { latestLists, ruleFields, rulesFrom, ruleHits, type RuleField, type RuleHit } from '@/lib/impact/model'
 import { toCsv } from '@/lib/io/csv'
@@ -38,6 +39,8 @@ const today = () => new Date().toLocaleDateString('sv-SE')
 interface ResultRow extends RuleHit {
   code: string
   name: string
+  /** The engine's total in the product, or '' where it cannot give one. */
+  total: string
 }
 
 export function CustomerListsPage() {
@@ -221,15 +224,30 @@ function Results({ projectId, lists }: { projectId: string; lists: CustomerList[
   const chosen = customers.includes(customer) ? customer : ''
 
   const rows = useLiveQuery(async (): Promise<ResultRow[]> => {
-    const { things } = await loadProducts(workspace, projectId)
+    const { things, revisions, substances } = await loadProducts(workspace, projectId)
     const rules = latestLists(lists.filter((l) => l.customer === chosen)).flatMap((l) => l.rules)
-    return ruleHits(
+    const hits = ruleHits(
       rules,
       asOf,
       things.filter((x) => x.item.kind === 'product').map((x) => ({ itemId: x.item.id, leaves: x.leaves })),
-    ).map((hit) => {
+    )
+    const byId = new Map(revisions.map((r) => [r.id, r]))
+    const casOf = new Map(substances.map((s) => [s.id, s.cas]))
+    const totals = new Map(
+      await Promise.all(
+        [...new Set(hits.map((h) => h.itemId))].map(async (itemId) => {
+          const { revision } = things.find((x) => x.item.id === itemId)!
+          const answer = await expand(toCompositionInput(revision, byId, casOf)).catch(() => null)
+          return [itemId, answer?.ok ? answer.expansion : null] as const
+        }),
+      ),
+    )
+    return hits.map((hit) => {
       const { item } = things.find((x) => x.item.id === hit.itemId)!
-      return { ...hit, code: item.code, name: item.name }
+      const expansion = totals.get(hit.itemId)
+      const found = expansion?.substances.find((s) => s.cas === hit.cas)?.total
+      const range = found ? `${found.min === found.max ? found.min : `${found.min}–${found.max}`} %` : ''
+      return { ...hit, code: item.code, name: item.name, total: range && expansion?.unknown ? `${range} +?` : range }
     })
   }, [workspace, projectId, chosen, asOf, lists])
 
@@ -256,6 +274,7 @@ function Results({ projectId, lists }: { projectId: string; lists: CustomerList[
       value: (r) => `${t(`impact.outcome.${r.outcome}`)}${r.threshold ? ` (${t('impact.field.threshold')} ${r.threshold})` : ''}`,
       className: 'whitespace-normal',
     },
+    { id: 'total', label: t('impact.total'), value: (r) => r.total },
     { id: 'legal', label: t('impact.legalResult'), value: (r) => legalOf(r.cas), className: 'whitespace-normal' },
     { id: 'route', label: t('impact.route'), value: (r) => r.routes.join(' / '), className: 'whitespace-normal max-sm:hidden' },
   ]

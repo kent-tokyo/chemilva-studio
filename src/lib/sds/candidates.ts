@@ -4,6 +4,7 @@ import { nameOf } from '@/lib/names'
 import type { TFunction } from 'i18next'
 import type { SdsComponent, SdsDocument, SdsReference, SdsSource } from './model'
 import { concentrationOf } from './model'
+import type { Line } from '@/lib/composition/model'
 import type { Revision, Item, Substance } from '@/lib/db/db'
 
 export interface Candidate {
@@ -37,6 +38,8 @@ export interface Candidates {
 export interface CandidateInput {
   item: Item
   revision: Revision
+  /** The engine's totals per substance, where the revision holds materials. */
+  expanded?: Line[]
   substances: Map<string, Substance>
   completeConfirmed: boolean
   recordHash: string
@@ -71,10 +74,10 @@ export function buildCandidates(input: CandidateInput): Candidates {
   }
   const omitted: number[] = []
   const components: SdsComponent[] = []
-  revision.lines.forEach((line, i) => {
+  ;(input.expanded ?? revision.lines).forEach((line, i) => {
     const concentration = concentrationOf(line)
     const { component } = line
-    const base = { id: line.id, concentration: concentration!, references: [{ source_id: RECORD, locator: `line ${i + 1}` }] }
+    const base = { id: line.id, concentration: concentration!, references: [{ source_id: RECORD, locator: input.expanded ? 'expanded composition' : `line ${i + 1}` }] }
     const substance = component.kind === 'substance' ? substances.get(component.substanceId) : undefined
     if (concentration && substance) {
       components.push({ ...base, name: nameOf(substance, input.language), cas: substance.cas, identity_note: '' })
@@ -117,7 +120,12 @@ export function buildCandidates(input: CandidateInput): Candidates {
 
   return {
     product: { id: item.code, name: nameOf(item, input.language) },
-    composition: { complete: input.completeConfirmed && omitted.length === 0 && components.length > 0, components },
+    composition: {
+      // With materials, an unknown part may hold more of a listed substance.
+      complete:
+        input.completeConfirmed && omitted.length === 0 && components.length > 0 && !input.expanded?.some((l) => l.id === 'unknown'),
+      components,
+    },
     omitted,
     sections,
     sources,
