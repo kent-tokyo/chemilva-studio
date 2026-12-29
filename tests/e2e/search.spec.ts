@@ -125,8 +125,17 @@ test('1,000 rows: cancel leaves nothing behind, then the full run completes', as
   await page.goto('/imports')
   await paste(page, `CAS\tid\n${casNumbers(1000).map((c, i) => `${c}\t${i}`).join('\n')}`)
   const run = page.getByRole('button', { name: 'Run check' })
+  // The run can end before a driver's click lands (WebKit on a CI runner), so the
+  // page presses Cancel itself the moment the button is rendered.
+  await page.evaluate(() => {
+    new MutationObserver((_, observer) => {
+      const cancel = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Cancel')
+      if (!cancel) return
+      observer.disconnect()
+      cancel.click()
+    }).observe(document.body, { childList: true, subtree: true })
+  })
   await run.click()
-  await page.getByRole('button', { name: 'Cancel' }).click()
   await expect(page.getByText('Cancelled. No results were kept.')).toBeVisible()
   await page.waitForTimeout(1000)
   await expect(page.getByRole('button', { name: 'Download CSV' })).toBeHidden()
