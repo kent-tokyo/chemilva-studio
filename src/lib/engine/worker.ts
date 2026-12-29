@@ -1,6 +1,6 @@
-import init, { composition_expand_json, regulatory_lookup_json } from '@kent-tokyo/chemilva'
+import init, { regulatory_lookup_json } from '@kent-tokyo/chemilva'
 import wasmUrl from '@kent-tokyo/chemilva/chemilva_wasm_bg.wasm?url'
-import { expansionSchema, lookupSchema, type EngineRequest, type EngineResponse } from './schema'
+import { lookupSchema, type EngineRequest, type EngineResponse } from './schema'
 import { availableLaws, labelsFor, screenItems } from './screen'
 
 let ready: Promise<unknown> | undefined
@@ -10,15 +10,6 @@ function run(request: EngineRequest): { data: unknown; codes: string[] } {
     case 'laws': {
       const laws = availableLaws()
       return { data: laws, codes: laws }
-    }
-    case 'expand': {
-      // Refused input (for example amounts above 100 percent) is an answer, not an engine failure.
-      try {
-        const expansion = expansionSchema.parse(JSON.parse(composition_expand_json(JSON.stringify(request.input))))
-        return { data: { ok: true, expansion }, codes: [] }
-      } catch (error) {
-        return { data: { ok: false, message: String(error) }, codes: [] }
-      }
     }
     case 'lookup': {
       const json = regulatory_lookup_json(JSON.stringify(request.query), request.jurisdiction, request.asOf)

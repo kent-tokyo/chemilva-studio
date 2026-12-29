@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { formatAmount, paths, tree, type Line, type TreeNode } from '@/lib/composition/model'
 import type { Revision } from '@/lib/db/db'
 import { componentName } from './describe'
-import { Totals } from './Totals'
 import type { Formulations } from './useFormulations'
 
 /** The tree and the routes to each substance, with every amount as entered. */
@@ -32,7 +32,9 @@ export function Structure({ revision, data }: { revision: Revision; data: Formul
       </section>
       <section className="grid content-start gap-2" data-testid="by-substance">
         <h3 className="font-medium">{t('formulation.bySubstance')}</h3>
-        <Totals revision={revision} data={data} />
+        <Alert>
+          <AlertDescription>{t('formulation.totalsUnavailable')}</AlertDescription>
+        </Alert>
         <ul className="grid gap-2">
           {routes.map(([key, found]) => {
             const substance = data.substances.get(key)

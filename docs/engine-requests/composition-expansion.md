@@ -2,8 +2,6 @@
 
 本体への要求: https://github.com/kent-tokyo/chemilva/issues/40 （2026-12-29 起票）
 
-対応: chemilva#41（0.4.0）の `composition_expand_json` に接続した。
-
 未判定の理由: 0.3.0 の `mixture::Mixture` は平坦な成分一覧だけを受け付け、展開関数が Rust にも WASM にもない。Studio では代用の計算を作らない。
 
 ## Proposed
