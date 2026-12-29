@@ -49,6 +49,10 @@ npm run test:e2e
 
 Clearing the browser's site data deletes your projects. Keep a backup.
 
+## Deploy
+
+The app is static. For Cloudflare Workers: `npm run build && npx wrangler@4.177.0 deploy`, which also attaches `studio.chemilva.com`. Data is stored per origin, so publish on the final domain from the start: projects do not follow to another address.
+
 ## Layout
 
 `src/features` screens, `src/lib/engine` WASM in a Web Worker, `src/lib/db` IndexedDB (Dexie), `src/lib/io` backup format, `src/i18n` dictionaries, `src/components/ui` shadcn/ui.
