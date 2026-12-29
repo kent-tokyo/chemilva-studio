@@ -1,8 +1,9 @@
 import { z } from 'zod'
+import { bases, lineSchema } from '@/lib/composition/model'
 import { newId, type Attachment, type Project, type StudioDb, type Substance } from '@/lib/db/db'
 
 export const BACKUP_FORMAT = 'chemilva-studio-backup'
-export const BACKUP_VERSION = 2
+export const BACKUP_VERSION = 3
 export const MAX_BACKUP_BYTES = 50 * 1024 * 1024
 
 export type BackupErrorCode =
@@ -52,6 +53,40 @@ const substanceSchema = z.strictObject({
   createdAt: z.iso.datetime(),
 })
 
+const stamp = z.iso.datetime()
+const supplierSchema = z.strictObject({
+  id,
+  projectId: id,
+  code: z.string().min(1).max(100),
+  name: z.string().min(1).max(300),
+  archived: z.boolean(),
+  createdAt: stamp,
+  updatedAt: stamp,
+})
+const itemSchema = z.strictObject({
+  id,
+  projectId: id,
+  kind: z.enum(['material', 'product']),
+  code: z.string().min(1).max(100),
+  name: z.string().min(1).max(300),
+  supplierId: id.nullable(),
+  archived: z.boolean(),
+  createdAt: stamp,
+  updatedAt: stamp,
+})
+const revisionSchema = z.strictObject({
+  id,
+  projectId: id,
+  itemId: id,
+  number: z.number().int().positive(),
+  status: z.enum(['draft', 'issued']),
+  basis: z.enum(bases),
+  lines: z.array(lineSchema),
+  note: z.string().max(1000),
+  createdAt: stamp,
+  issuedAt: stamp.nullable(),
+})
+
 const recordsV1 = {
   projects: z.array(projectSchema),
   settings: z.array(settingSchema),
@@ -76,14 +111,28 @@ const backupV1 = z.strictObject({
   records: z.strictObject(recordsV1),
   manifest: z.strictObject(manifestV1),
 })
+/** Format 2 was written by 0.2.0, before formulations existed. */
+const recordsV2 = { ...recordsV1, substances: z.array(substanceSchema) }
+const manifestV2 = { ...manifestV1, substances: size }
 const backupV2 = z.strictObject({
   ...envelope,
+  formatVersion: z.literal(2),
+  records: z.strictObject(recordsV2),
+  manifest: z.strictObject(manifestV2),
+})
+const backupV3 = z.strictObject({
+  ...envelope,
   formatVersion: z.literal(BACKUP_VERSION),
-  records: z.strictObject({ ...recordsV1, substances: z.array(substanceSchema) }),
-  manifest: z.strictObject({ ...manifestV1, substances: size }),
+  records: z.strictObject({
+    ...recordsV2,
+    suppliers: z.array(supplierSchema),
+    items: z.array(itemSchema),
+    revisions: z.array(revisionSchema),
+  }),
+  manifest: z.strictObject({ ...manifestV2, suppliers: size, items: size, revisions: size }),
 })
 
-export type Backup = z.infer<typeof backupV2>
+export type Backup = z.infer<typeof backupV3>
 
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`
@@ -120,11 +169,20 @@ export function digestOf(backup: Omit<Backup, 'integrity'>): Promise<string> {
 
 export async function exportBackup(db: StudioDb, appVersion: string): Promise<Backup> {
   // One read transaction, so the backup is a consistent snapshot.
-  const [projects, settings, attachments, substances] = await db.transaction(
+  const tables = [db.projects, db.settings, db.attachments, db.substances, db.suppliers, db.items, db.revisions]
+  const [projects, settings, attachments, substances, suppliers, items, revisions] = await db.transaction(
     'r',
-    [db.projects, db.settings, db.attachments, db.substances],
+    tables,
     () =>
-      Promise.all([db.projects.toArray(), db.settings.toArray(), db.attachments.toArray(), db.substances.toArray()]),
+      Promise.all([
+        db.projects.toArray(),
+        db.settings.toArray(),
+        db.attachments.toArray(),
+        db.substances.toArray(),
+        db.suppliers.toArray(),
+        db.items.toArray(),
+        db.revisions.toArray(),
+      ]),
   )
   const body: Omit<Backup, 'integrity'> = {
     format: BACKUP_FORMAT,
@@ -135,16 +193,64 @@ export async function exportBackup(db: StudioDb, appVersion: string): Promise<Ba
       projects,
       settings,
       substances,
+      suppliers,
+      items,
+      revisions,
       attachments: attachments.map(({ data, ...meta }) => ({ ...meta, dataBase64: toBase64(data) })),
     },
     manifest: {
       projects: projects.length,
       settings: settings.length,
       substances: substances.length,
+      suppliers: suppliers.length,
+      items: items.length,
+      revisions: revisions.length,
       attachments: attachments.map(({ id, name, size, sha256 }) => ({ id, name, size, sha256 })),
     },
   }
   return { ...body, integrity: { algorithm: 'SHA-256', digest: await digestOf(body) } }
+}
+
+type Parsed = z.infer<typeof backupV1> | z.infer<typeof backupV2> | Backup
+
+function upgrade(parsed: Parsed): Backup {
+  if (parsed.formatVersion === BACKUP_VERSION) return parsed as Backup
+  const old = parsed as z.infer<typeof backupV2>
+  return {
+    ...old,
+    formatVersion: BACKUP_VERSION,
+    records: { ...old.records, substances: old.records.substances ?? [], suppliers: [], items: [], revisions: [] },
+    manifest: { ...old.manifest, substances: old.manifest.substances ?? 0, suppliers: 0, items: 0, revisions: 0 },
+  }
+}
+
+/** Every reference stays inside its own project and points at something in the file. */
+function formulationsLinked({ projects, substances, suppliers, items, revisions }: Backup['records']): boolean {
+  const projectIds = new Set(projects.map((p) => p.id))
+  const byId = <T extends { id: string }>(rows: T[]) => new Map(rows.map((row) => [row.id, row]))
+  const [supplierMap, itemMap, revisionMap, substanceMap] = [byId(suppliers), byId(items), byId(revisions), byId(substances)]
+  const distinct = (keys: string[]) => new Set(keys).size === keys.length
+  return (
+    supplierMap.size === suppliers.length &&
+    itemMap.size === items.length &&
+    revisionMap.size === revisions.length &&
+    distinct(suppliers.map((s) => `${s.projectId} ${s.code}`)) &&
+    distinct(items.map((i) => `${i.projectId} ${i.code}`)) &&
+    distinct(revisions.map((r) => `${r.itemId} ${r.number}`)) &&
+    suppliers.every((s) => projectIds.has(s.projectId)) &&
+    items.every(
+      (i) => projectIds.has(i.projectId) && (!i.supplierId || supplierMap.get(i.supplierId)?.projectId === i.projectId),
+    ) &&
+    revisions.every(
+      (r) =>
+        itemMap.get(r.itemId)?.projectId === r.projectId &&
+        r.lines.every(({ component }) => {
+          if (component.kind === 'substance') return substanceMap.get(component.substanceId)?.projectId === r.projectId
+          if (component.kind === 'material') return revisionMap.get(component.revisionId)?.projectId === r.projectId
+          return true
+        }),
+    )
+  )
 }
 
 /** Checks a backup file completely. Nothing is written. */
@@ -160,22 +266,15 @@ export async function parseBackup(text: string): Promise<Backup> {
   if (!head.success) throw new BackupError('notBackup')
   if (head.data.formatVersion > BACKUP_VERSION) throw new BackupError('futureVersion')
 
-  const parsed = (head.data.formatVersion === 1 ? backupV1 : backupV2).safeParse(raw)
-  if (!parsed.success) throw new BackupError('invalid')
+  const schemas = { 1: backupV1, 2: backupV2, 3: backupV3 } as const
+  const parsed = schemas[head.data.formatVersion as keyof typeof schemas]?.safeParse(raw)
+  if (!parsed?.success) throw new BackupError('invalid')
   const { integrity, ...body } = parsed.data
   // The digest covers the file as written, so it is checked before any upgrade.
   if ((await digestOf(body as Omit<Backup, 'integrity'>)) !== integrity.digest) throw new BackupError('integrity')
-  const backup: Backup =
-    parsed.data.formatVersion === 1
-      ? {
-          ...parsed.data,
-          formatVersion: BACKUP_VERSION,
-          records: { ...parsed.data.records, substances: [] },
-          manifest: { ...parsed.data.manifest, substances: 0 },
-        }
-      : parsed.data
+  const backup = upgrade(parsed.data)
 
-  const { projects, settings, attachments, substances } = backup.records
+  const { projects, settings, attachments, substances, suppliers, items, revisions } = backup.records
   const projectIds = new Set(projects.map((p) => p.id))
   const listed = new Map(backup.manifest.attachments.map((a) => [a.id, a]))
   if (
@@ -189,6 +288,14 @@ export async function parseBackup(text: string): Promise<Backup> {
     substances.some((sub) => !projectIds.has(sub.projectId)) ||
     new Set(substances.map((sub) => sub.id)).size !== substances.length ||
     new Set(substances.map((sub) => `${sub.projectId} ${sub.cas}`)).size !== substances.length
+  ) {
+    throw new BackupError('invalid')
+  }
+  if (
+    backup.manifest.suppliers !== suppliers.length ||
+    backup.manifest.items !== items.length ||
+    backup.manifest.revisions !== revisions.length ||
+    !formulationsLinked(backup.records)
   ) {
     throw new BackupError('invalid')
   }
@@ -233,16 +340,54 @@ export async function restoreBackup(db: StudioDb, backup: Backup): Promise<numbe
     projectId: ids.get(meta.projectId)!,
     data: fromBase64(dataBase64),
   }))
+  const remap = <T extends { id: string }>(rows: T[], kind: Parameters<typeof newId>[0]) =>
+    new Map(rows.map((row) => [row.id, newId(kind)]))
+  const substanceIds = remap(backup.records.substances, 'sub')
+  const supplierIds = remap(backup.records.suppliers, 'sup')
+  const itemIds = remap(backup.records.items, 'itm')
+  const revisionIds = remap(backup.records.revisions, 'rev')
+
   const substances: Substance[] = backup.records.substances.map((substance) => ({
     ...substance,
-    id: newId('sub'),
+    id: substanceIds.get(substance.id)!,
     projectId: ids.get(substance.projectId)!,
   }))
+  const suppliers = backup.records.suppliers.map((s) => ({
+    ...s,
+    id: supplierIds.get(s.id)!,
+    projectId: ids.get(s.projectId)!,
+  }))
+  const items = backup.records.items.map((i) => ({
+    ...i,
+    id: itemIds.get(i.id)!,
+    projectId: ids.get(i.projectId)!,
+    supplierId: i.supplierId ? supplierIds.get(i.supplierId)! : null,
+  }))
+  const revisions = backup.records.revisions.map((r) => ({
+    ...r,
+    id: revisionIds.get(r.id)!,
+    projectId: ids.get(r.projectId)!,
+    itemId: itemIds.get(r.itemId)!,
+    lines: r.lines.map((line) => {
+      const { component } = line
+      if (component.kind === 'substance') {
+        return { ...line, component: { ...component, substanceId: substanceIds.get(component.substanceId)! } }
+      }
+      if (component.kind === 'material') {
+        return { ...line, component: { ...component, revisionId: revisionIds.get(component.revisionId)! } }
+      }
+      return line
+    }),
+  }))
   try {
-    await db.transaction('rw', db.projects, db.attachments, db.substances, async () => {
+    const tables = [db.projects, db.attachments, db.substances, db.suppliers, db.items, db.revisions]
+    await db.transaction('rw', tables, async () => {
       await db.projects.bulkAdd(projects)
       await db.attachments.bulkAdd(attachments)
       await db.substances.bulkAdd(substances)
+      await db.suppliers.bulkAdd(suppliers)
+      await db.items.bulkAdd(items)
+      await db.revisions.bulkAdd(revisions)
     })
   } catch (error) {
     throw new BackupError(isQuotaError(error) ? 'quota' : 'unknown')

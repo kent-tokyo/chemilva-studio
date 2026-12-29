@@ -14,6 +14,7 @@ const snapshot = async (db: StudioDb) => ({
   settings: await db.settings.toArray(),
   attachments: await db.attachments.toArray(),
   substances: await db.substances.toArray(),
+  revisions: await db.revisions.toArray(),
 })
 
 beforeEach(async () => {
@@ -55,6 +56,46 @@ describe('backup', () => {
     expect(substance!.id).not.toBe('sub_a')
   })
 
+  it('reads a backup written by 0.2.0', async () => {
+    const parsed = await parseBackup(readFileSync('tests/fixtures/backup-v2.json', 'utf8'))
+    expect(parsed.formatVersion).toBe(3)
+    await restoreBackup(target, parsed)
+    expect((await target.substances.toArray()).map((x) => x.cas)).toEqual(['108-88-3'])
+    expect(await target.revisions.count()).toBe(0)
+  })
+
+  it('keeps formulation links after restoring under new IDs', async () => {
+    const at = '2026-12-01T00:00:00.000Z'
+    const base = { projectId: 'prj_a', archived: false, createdAt: at, updatedAt: at }
+    await source.substances.add({ id: 'sub_a', projectId: 'prj_a', cas: '108-88-3', name: 'Toluene', inputText: 'x', createdAt: at })
+    await source.suppliers.add({ ...base, id: 'sup_a', code: 'S1', name: 'S' })
+    await source.items.add({ ...base, id: 'itm_m', kind: 'material', code: 'M', name: 'M', supplierId: 'sup_a' })
+    await source.items.add({ ...base, id: 'itm_p', kind: 'product', code: 'P', name: 'P', supplierId: null })
+    const revision = (id: string, itemId: string, component: object) => ({
+      id, itemId, projectId: 'prj_a', number: 1, status: 'issued' as const, basis: 'mass_percent' as const, note: '', createdAt: at, issuedAt: at,
+      lines: [{ id: `${id}-l`, component, amount: { type: 'exact', value: '0' }, unit: 'percent', basis: 'mass_percent', source: '' }] as never,
+    })
+    await source.revisions.add(revision('rev_m', 'itm_m', { kind: 'substance', substanceId: 'sub_a' }))
+    await source.revisions.add(revision('rev_p', 'itm_p', { kind: 'material', revisionId: 'rev_m' }))
+    const backup = await exportBackup(source, '0.3.0')
+    await restoreBackup(target, await parseBackup(JSON.stringify(backup)))
+    const items = await target.items.toArray()
+    const revisions = await target.revisions.toArray()
+    const material = revisions.find((r) => r.itemId === items.find((i) => i.code === 'M')!.id)!
+    const product = revisions.find((r) => r.id !== material.id)!
+    expect(material.id).not.toBe('rev_m')
+    expect(product.lines[0]!.component).toEqual({ kind: 'material', revisionId: material.id })
+    expect(material.lines[0]!.component).toEqual({ kind: 'substance', substanceId: (await target.substances.toArray())[0]!.id })
+    expect((await target.suppliers.toArray())[0]!.id).toBe(items.find((i) => i.code === 'M')!.supplierId)
+
+    // A reference that leaves the file is refused, even with a matching digest.
+    const { integrity, ...body } = backup
+    body.records.revisions = body.records.revisions.filter((r) => r.id !== 'rev_m')
+    body.manifest.revisions = 1
+    const broken = JSON.stringify({ ...body, integrity: { ...integrity, digest: await digestOf(body) } })
+    await expect(parseBackup(broken)).rejects.toMatchObject({ code: 'invalid' })
+  })
+
   it('reads a backup written by 0.1.0', async () => {
     const backup = await parseBackup(readFileSync('tests/fixtures/backup-v1.json', 'utf8'))
     expect(backup.records.substances).toEqual([])
@@ -92,7 +133,7 @@ describe('backup', () => {
     const good = await exported()
     expect(await code(parseBackup(good.slice(0, -20)))).toBe('notJson')
     expect(await code(parseBackup('{"hello":1}'))).toBe('notBackup')
-    expect(await code(parseBackup(JSON.stringify({ ...JSON.parse(good), formatVersion: 3 })))).toBe('futureVersion')
+    expect(await code(parseBackup(JSON.stringify({ ...JSON.parse(good), formatVersion: 4 })))).toBe('futureVersion')
     expect(await code(parseBackup(good.replace('溶剤', '改変')))).toBe('integrity')
     expect(await code(parseBackup(await resigned((b) => { b.records.attachments[0]!.dataBase64 = btoa('other') })))).toBe('integrity')
     expect(await code(parseBackup(await resigned((b) => { b.records.attachments[0]!.projectId = 'prj_missing' })))).toBe('invalid')
