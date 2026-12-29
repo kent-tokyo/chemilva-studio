@@ -107,6 +107,8 @@ export const ruleSchema = z.strictObject({
   /** A plain decimal, or '' where the rule has none. */
   threshold: z.string(),
   unit: z.enum(['%', 'ppm', '']),
+  /** What the customer still accepts at the threshold: below it, or up to it. Absent: not said. */
+  bound: z.enum(['below', 'atMost']).optional(),
   from: z.string(),
   until: z.string(),
   note: z.string().max(1000),
@@ -115,7 +117,7 @@ export type Rule = z.infer<typeof ruleSchema>
 
 export type RuleProblem = 'cas' | 'type' | 'threshold' | 'unit' | 'date' | 'period'
 
-export function ruleProblem(row: Record<keyof Rule, string>, validCas: (cas: string) => boolean): RuleProblem | null {
+export function ruleProblem(row: Record<RuleField, string>, validCas: (cas: string) => boolean): RuleProblem | null {
   if (!validCas(row.cas)) return 'cas'
   if (!(ruleTypes as readonly string[]).includes(row.type)) return 'type'
   if (row.type === 'threshold') {
@@ -128,28 +130,84 @@ export function ruleProblem(row: Record<keyof Rule, string>, validCas: (cas: str
   return null
 }
 
-export type RuleOutcome = 'prohibited' | 'report' | 'manual'
+export type RuleOutcome = 'prohibited' | 'report' | 'within' | 'over' | 'manual'
+export type ManualReason = 'noTotal' | 'basis' | 'unknown' | 'atLimit' | 'straddles'
+
+/** "0.1", "0.1 %未満", "≤100ppm": the number, the unit if written, and which side is accepted. */
+export function readThreshold(text: string): { threshold: string; unit: '%' | 'ppm' | ''; bound?: Rule['bound'] } | null {
+  const found = /^(<=|>=|<|>|≤|≥|≦|≧)?\s*(\d+(?:\.\d+)?)\s*(%|ppm)?\s*(未満|以下|以上|超)?$/i.exec(text.normalize('NFKC').trim())
+  if (!found || (found[1] && found[4])) return null
+  const word = found[1] ?? found[4]
+  // "0.1 % or more is restricted" accepts what is below it; "over 0.1 %" accepts up to it.
+  const bound = !word ? undefined : ['<', '未満', '>=', '≥', '≧', '以上'].includes(word) ? 'below' : 'atMost'
+  return { threshold: found[2]!, unit: (found[3]?.toLowerCase() ?? '') as '%' | 'ppm' | '', ...(bound && { bound }) }
+}
+
+/** A decimal as an integer in units of 1e-13 %, so that comparisons are exact. */
+function exact(value: string, unit: '%' | 'ppm' = '%'): bigint {
+  const [whole, fraction = ''] = value.split('.')
+  const scaled = BigInt(whole!) * 10n ** 13n + BigInt(fraction.slice(0, 13).padEnd(13, '0'))
+  return unit === 'ppm' ? scaled / 10_000n : scaled
+}
+
+interface Interval {
+  min: string
+  max: string
+}
+
+export interface Totals {
+  basis: string
+  substances: { cas: string; total: Interval }[]
+  unknown?: { total: Interval } | null
+}
+
+/** True where part of the composition is not accounted for, so it could hold anything. */
+export const hasUnknown = (totals: Totals) => Boolean(totals.unknown && exact(totals.unknown.total.max) > 0n)
+
+/**
+ * The engine's total against a customer's threshold. "within" holds even if the whole
+ * unknown part were this substance; "over" holds on the known part alone.
+ */
+export function judge(
+  rule: Pick<Rule, 'cas' | 'threshold' | 'unit' | 'bound'>,
+  totals: Totals | null | undefined,
+): { outcome: 'within' | 'over' } | { outcome: 'manual'; reason: ManualReason } {
+  const manual = (reason: ManualReason) => ({ outcome: 'manual' as const, reason })
+  const found = totals?.substances.find((s) => s.cas === rule.cas)?.total
+  if (!totals || !found) return manual('noTotal')
+  if (totals.basis !== 'mass_percent') return manual('basis')
+  const limit = exact(rule.threshold, rule.unit === 'ppm' ? 'ppm' : '%')
+  const low = exact(found.min)
+  const high = exact(found.max)
+  if (low > limit || (low === limit && rule.bound === 'below')) return { outcome: 'over' }
+  const worst = high + (totals.unknown ? exact(totals.unknown.total.max) : 0n)
+  if (worst < limit || (worst === limit && rule.bound === 'atMost')) return { outcome: 'within' }
+  if (high < limit || (high === limit && rule.bound === 'atMost')) return manual('unknown')
+  if (low === limit && high === limit) return manual('atLimit')
+  return manual('straddles')
+}
 
 export interface RuleHit {
   itemId: string
   cas: string
   outcome: RuleOutcome
+  reason?: ManualReason
   threshold: string
+  bound?: Rule['bound']
   routes: string[]
 }
 
 /**
- * Which products contain a substance a customer's rule names on a date. Whether an amount
- * exceeds a threshold needs a composition total, which the engine does not give yet, so
- * such rules go to a person.
+ * Which products contain a substance a customer's rule names on a date. A threshold is
+ * judged against the engine's totals for the product.
  */
 export function ruleHits(
   rules: Rule[],
   asOf: string,
-  products: { itemId: string; leaves: Leaf[] }[],
+  products: { itemId: string; leaves: Leaf[]; totals?: Totals | null }[],
 ): RuleHit[] {
   const active = rules.filter((r) => (!r.from || r.from <= asOf) && (!r.until || asOf < r.until))
-  return products.flatMap(({ itemId, leaves }) =>
+  return products.flatMap(({ itemId, leaves, totals }) =>
     active.flatMap((rule): RuleHit[] => {
       const found = leaves.filter((l) => l.cas === rule.cas)
       if (found.length === 0) return []
@@ -157,8 +215,9 @@ export function ruleHits(
         {
           itemId,
           cas: rule.cas,
-          outcome: rule.type === 'threshold' ? 'manual' : rule.type,
+          ...(rule.type === 'threshold' ? judge(rule, totals) : { outcome: rule.type }),
           threshold: rule.type === 'threshold' ? `${rule.threshold} ${rule.unit}` : '',
+          ...(rule.bound && { bound: rule.bound }),
           routes: found.map((l) => l.route),
         },
       ]
@@ -193,11 +252,15 @@ export function rulesFrom(
     if (row.every((cell) => cell.trim() === '')) return
     const read = (field: RuleField) => (mapping[field] === '' ? '' : (row[Number(mapping[field])] ?? '').trim())
     const type = read('type')
+    const written = read('threshold')
+    const limit = readThreshold(written)
+    const unit = read('unit').replace('％', '%').toLowerCase()
     const raw = {
       cas: read('cas'),
       type: typeWords[type.toLowerCase()] ?? type,
-      threshold: read('threshold'),
-      unit: read('unit').replace('％', '%').toLowerCase(),
+      // A unit written in both places must agree.
+      threshold: limit && (!limit.unit || !unit || limit.unit === unit) ? limit.threshold : written,
+      unit: unit || limit?.unit || '',
       from: read('from'),
       until: read('until'),
       note: read('note').slice(0, 1000),
@@ -206,7 +269,10 @@ export function rulesFrom(
     if (problem) problems.push({ line: firstLine + i, problem })
     else {
       const threshold = raw.type === 'threshold'
-      rules.push(ruleSchema.parse({ ...raw, threshold: threshold ? raw.threshold : '', unit: threshold ? raw.unit : '' }))
+      const bound = threshold ? limit?.bound : undefined
+      rules.push(
+        ruleSchema.parse({ ...raw, threshold: threshold ? raw.threshold : '', unit: threshold ? raw.unit : '', ...(bound && { bound }) }),
+      )
     }
   })
   return { rules, problems }

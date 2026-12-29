@@ -98,6 +98,8 @@ function Detail({ doc, file, others }: { doc: ReceivedDoc; file: Attachment; oth
     location: '',
     ...values,
   })
+  const takenRow = ({ name, cas, min, max, location, written }: (typeof found)[number]) =>
+    newRow({ name, cas, min, max, location, ...(written && { written }) })
   const taken = (f: (typeof found)[number]) => rows.some((r) => r.location === f.location && r.cas === f.cas)
 
   const text = (
@@ -154,18 +156,20 @@ function Detail({ doc, file, others }: { doc: ReceivedDoc; file: Attachment; oth
               <span className="break-all">
                 <span className="text-muted-foreground">{f.location}</span> {f.name} · {f.cas}
                 {f.min && ` · ${f.min === f.max ? f.min : `${f.min}–${f.max}`} %`}
+                {f.written && <span className="text-muted-foreground"> · {t('received.written', { text: f.written })}</span>}
+                {f.unsure && <span className="text-destructive block">{t('received.unsure')}</span>}
               </span>
-              <Button size="sm" variant="outline" disabled={taken(f)} onClick={() => write([...rows, newRow(f)])}>
+              <Button size="sm" variant="outline" disabled={taken(f)} onClick={() => write([...rows, takenRow(f)])}>
                 {t(taken(f) ? 'received.taken' : 'received.take')}
               </Button>
             </li>
           ))}
         </ul>
-        {found.some((f) => !taken(f)) && (
+        {found.some((f) => !f.unsure && !taken(f)) && (
           <Button
             variant="outline"
             className="justify-self-start"
-            onClick={() => write([...rows, ...found.filter((f) => !taken(f)).map((f) => newRow(f))])}
+            onClick={() => write([...rows, ...found.filter((f) => !f.unsure && !taken(f)).map(takenRow)])}
           >
             {t('received.takeAll')}
           </Button>
@@ -229,7 +233,10 @@ function Detail({ doc, file, others }: { doc: ReceivedDoc; file: Attachment; oth
                         ))}
                       </select>
                     </TableCell>
-                    <TableCell className="align-top text-xs">{row.location}</TableCell>
+                    <TableCell className="align-top text-xs">
+                      {row.location}
+                      {row.written && <p className="text-muted-foreground whitespace-normal">{t('received.written', { text: row.written })}</p>}
+                    </TableCell>
                     <TableCell className="align-top">
                       <Button variant="ghost" size="icon" aria-label={t('received.removeRow', { number: i + 1 })} onClick={() => write(rows.filter((_, j) => j !== i))}>
                         <Trash2 aria-hidden />

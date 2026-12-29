@@ -1,6 +1,7 @@
 // Reads text and its place out of a received file, inside the browser. Nothing is sent
 // anywhere, and nothing found here counts until a person takes it over.
 import { unzipSync, strFromU8 } from 'fflate'
+import { readAmount } from './amount'
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024
 export const MAX_EXPANDED_BYTES = 50 * 1024 * 1024
@@ -21,7 +22,7 @@ export interface TextLine {
   location: string
   text: string
   /** Set when the file holds structured values, which need no reading of the text. */
-  component?: Omit<FoundComponent, 'location'>
+  component?: Pick<FoundComponent, 'name' | 'cas' | 'min' | 'max'>
 }
 
 export interface FoundComponent {
@@ -30,6 +31,10 @@ export interface FoundComponent {
   min: string
   max: string
   location: string
+  /** The amount as the file writes it; empty where the file holds structured values. */
+  written: string
+  /** A person has to decide the amount. */
+  unsure: boolean
 }
 
 export type FileKind = 'pdf' | 'docx' | 'xlsx' | 'json'
@@ -159,35 +164,33 @@ export async function extractLines(data: Uint8Array, kind: Exclude<FileKind, 'js
   return lines.filter((l) => l.text.trim()).slice(0, MAX_LINES)
 }
 
-const NUMBER = String.raw`(\d{1,3}(?:\.\d+)?)`
-const RANGE = new RegExp(String.raw`${NUMBER}\s*[%％]?\s*(?:-|–|—|~|〜|～|to)\s*${NUMBER}\s*[%％]?`)
-const SINGLE = new RegExp(String.raw`(?:^|[\s:：])${NUMBER}\s*[%％]?(?=$|[\s,;)）])`)
+/** Other identifiers that look like amounts: EC numbers, and numbers in a regulation column. */
+const EC_NUMBER = /(?<![\d.-])\d{3}-\d{3}-\d(?![\d-])/g
 
-/** A line with a valid CAS number proposes a component. */
+/** A line with a valid CAS number proposes a component for each one. */
 export function findComponents(lines: TextLine[]): FoundComponent[] {
-  return lines.flatMap(({ text, location, component }) => {
-    if (component) return [{ ...component, location }]
+  return lines.flatMap(({ text, location, component }): FoundComponent[] => {
+    if (component) return [{ ...component, location, written: '', unsure: false }]
     const normal = text.normalize('NFKC')
     const numbers = [...normal.matchAll(/(?<![\d-])\d{2,7}-\d{2}-\d(?![\d-])/g)].map((m) => m[0]).filter(isValidCas)
-    if (numbers.length !== 1) return []
-    const rest = normal.replace(numbers[0]!, '\t').replace(/CAS\s*(No\.?|番号|number)?\s*[:：]?/gi, ' ')
-    const range = RANGE.exec(rest)
-    // A bare number is taken only if it is marked as a percentage or stands alone in a cell.
-    const single = range ? null : (/(\d{1,3}(?:\.\d+)?)\s*%/.exec(rest) ?? SINGLE.exec(rest))
-    const amount = range ?? single
-    const name = (amount ? rest.replace(amount[0], '\t') : rest)
+    if (numbers.length === 0) return []
+    // Which amount belongs to which of several substances is not decided here.
+    if (numbers.length > 1) {
+      const written = normal.trim().slice(0, 200)
+      return [...new Set(numbers)].map((cas) => ({ name: '', cas, min: '', max: '', location, written, unsure: true }))
+    }
+    const rest = normal
+      .replace(numbers[0]!, '\t')
+      .replace(EC_NUMBER, '\t')
+      .replace(/CAS\s*(No\.?|番号|number)?\s*[:：]?/gi, ' ')
+    const amount = readAmount(rest)
+    const name = amount.written
+      .split(' / ')
+      .reduce((left, part) => (part ? left.replace(part, '\t') : left), rest)
       .split('\t')
       .map((part) => part.trim())
       .find((part) => /\p{L}/u.test(part))
-    return [
-      {
-        name: name ?? '',
-        cas: numbers[0]!,
-        min: range?.[1] ?? single?.[1] ?? '',
-        max: range?.[2] ?? single?.[1] ?? '',
-        location,
-      },
-    ]
+    return [{ name: name ?? '', cas: numbers[0]!, ...amount, written: amount.written.slice(0, 200), location }]
   })
 }
 

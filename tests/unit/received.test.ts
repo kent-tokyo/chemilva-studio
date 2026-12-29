@@ -32,7 +32,7 @@ describe('reading received files', () => {
     const lines = await extractLines(docx(['Product name: Cleaner A'], [['Toluene', '108-88-3', '10-20%']]), 'docx')
     expect(findProductName(lines)).toEqual({ name: 'Cleaner A', location: 'para 1' })
     expect(findComponents(lines)).toEqual([
-      { name: 'Toluene', cas: '108-88-3', min: '10', max: '20', location: 'table 1 row 1' },
+      { name: 'Toluene', cas: '108-88-3', min: '10', max: '20', location: 'table 1 row 1', written: '10-20%', unsure: false },
     ])
   })
 
@@ -41,7 +41,7 @@ describe('reading received files', () => {
     XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([['Name', 'CAS', 'wt%'], ['Ethanol', '64-17-5', '5']]), 'List')
     const data = new Uint8Array(XLSX.write(book, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer)
     expect(findComponents(await extractLines(data, 'xlsx'))).toEqual([
-      { name: 'Ethanol', cas: '64-17-5', min: '5', max: '5', location: 'List!A2' },
+      { name: 'Ethanol', cas: '64-17-5', min: '5', max: '5', location: 'List!A2', written: '5', unsure: false },
     ])
   })
 
@@ -60,8 +60,36 @@ describe('reading received files', () => {
     await expect(extractLines(bomb, 'docx')).rejects.toMatchObject({ code: 'expandsTooMuch' })
   })
 
-  it('does not take a line with two numbers or a wrong check digit', () => {
-    expect(findComponents([{ location: 'p.1', text: '108-88-3 64-17-5 10%' }])).toEqual([])
+  it.each([
+    ['Toluene\t108-88-3\t1-5%', '1', '5'],
+    ['Toluene\t108-88-3\t1%未満', '0', '1'],
+    ['Toluene\t108-88-3\t<1%', '0', '1'],
+    ['Toluene\t108-88-3\t≦1 %', '0', '1'],
+    ['Toluene 108-88-3 1%以上', '1', '100'],
+    ['Toluene\t108-88-3\t1%以上5%未満', '1', '5'],
+    ['Toluene\t108-88-3\t≧1, <5 %', '1', '5'],
+    ['Toluene\t108-88-3\t500 ppm', '0.05', '0.05'],
+    ['Toluene\t108-88-3\t50ppm', '0.005', '0.005'],
+    ['Toluene\t108-88-3\t10～20 wt%', '10', '20'],
+    ['Toluene\t108-88-3\t1.0wt%', '1', '1'],
+    ['Toluene\t108-88-3\t203-625-9\t10-20', '10', '20'],
+    ['Toluene\t108-88-3\t3-2\t10-20%', '10', '20'],
+    ['Toluene\t108-88-3\t1-300\t5%', '5', '5'],
+    ['C12-14 alcohol 68439-50-9 3%', '3', '3'],
+  ])('reads the amount in %s', (text, min, max) => {
+    const [found] = findComponents([{ location: 'p.1', text }])
+    expect(found).toMatchObject({ min, max, unsure: false })
+  })
+
+  it('leaves to a person what it cannot decide', () => {
+    expect(findComponents([{ location: 'p.1', text: 'Toluene\t108-88-3\t10\t20' }])).toMatchObject([{ min: '', max: '', unsure: true }])
+    expect(findComponents([{ location: 'p.1', text: '108-88-3 64-17-5 10%' }])).toMatchObject([
+      { cas: '108-88-3', min: '', unsure: true },
+      { cas: '64-17-5', min: '', unsure: true },
+    ])
+  })
+
+  it('does not take a line with a wrong check digit', () => {
     expect(findComponents([{ location: 'p.1', text: 'Toluene 108-88-4 10%' }])).toEqual([])
   })
 })

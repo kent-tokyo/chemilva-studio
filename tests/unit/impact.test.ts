@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { initSync, RegulatoryRegistry, sds_assess_changes_json } from '@kent-tokyo/chemilva'
+import { composition_expand_json, initSync, RegulatoryRegistry, sds_assess_changes_json } from '@kent-tokyo/chemilva'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { assessmentSchema } from '../../src/lib/engine/schema'
-import { comparable, identityDocument, latestLists, phaseOf, ruleHits, rulesFrom, snapshotsSchema, type Rule } from '../../src/lib/impact/model'
+import { assessmentSchema, expansionSchema } from '../../src/lib/engine/schema'
+import { comparable, identityDocument, judge, readThreshold, latestLists, phaseOf, ruleHits, rulesFrom, snapshotsSchema, type Rule } from '../../src/lib/impact/model'
 import { isValidCas } from '../../src/lib/received/extract'
 
 const read = (n: string) => readFileSync(`tests/fixtures/registry-${n}.json`, 'utf8')
@@ -83,12 +83,77 @@ describe('customer rules', () => {
     expect(ruleHits(rules, '2028-01-01', products)).toEqual([])
   })
 
-  it('leaves a threshold to a person', () => {
-    expect(ruleHits([rule('108-88-3', 'threshold')], '2027-01-01', products)[0]!.outcome).toBe('manual')
+  it('leaves a threshold to a person where no total can be had', () => {
+    expect(ruleHits([rule('108-88-3', 'threshold')], '2027-01-01', products)[0]).toMatchObject({ outcome: 'manual', reason: 'noTotal' })
+  })
+
+  it('reads which side of a threshold is accepted', () => {
+    expect(['0.1', '0.1%未満', '<0.1', '≤ 100 ppm', '0.1％以下', '0.1%以上', '超0.1', '<1以下'].map(readThreshold)).toEqual([
+      { threshold: '0.1', unit: '' },
+      { threshold: '0.1', unit: '%', bound: 'below' },
+      { threshold: '0.1', unit: '', bound: 'below' },
+      { threshold: '100', unit: 'ppm', bound: 'atMost' },
+      { threshold: '0.1', unit: '%', bound: 'atMost' },
+      { threshold: '0.1', unit: '%', bound: 'below' },
+      null,
+      null,
+    ])
+    const { rules, problems } = rulesFrom([['67-64-1', 'threshold', '0.1%未満', ''], ['67-64-1', 'threshold', '100ppm', '%']], mapping, 2, isValidCas)
+    expect(rules).toMatchObject([{ threshold: '0.1', unit: '%', bound: 'below' }])
+    expect(problems).toEqual([{ line: 3, problem: 'threshold' }])
   })
 
   it('uses the newest list of each customer and name', () => {
     const list = (customer: string, importedAt: string) => ({ customer, name: 'n', importedAt })
     expect(latestLists([list('A', '2'), list('A', '1'), list('B', '1')])).toEqual([list('A', '2'), list('B', '1')])
+  })
+})
+
+describe('thresholds against the engine totals', () => {
+  const totals = (min: string, max: string, rest?: { min: string; max: string }, basis = 'mass_percent') =>
+    expansionSchema.parse(
+      JSON.parse(
+        composition_expand_json(
+          JSON.stringify({
+            product: 'P',
+            items: [
+              {
+                id: 'P',
+                basis,
+                lines: [
+                  { component: { kind: 'cas', cas: '108-88-3' }, percent: { min, max } },
+                  // Water makes up the rest, so that only what is named here is unknown.
+                  { component: { kind: 'cas', cas: '7732-18-5' }, percent: rest ?? { min: String(100 - Number(max)), max: String(100 - Number(min)) } },
+                ],
+              },
+            ],
+          }),
+        ),
+      ),
+    )
+  const answer = (t: ReturnType<typeof totals>, bound?: 'below' | 'atMost', threshold = '0.1', unit: '%' | 'ppm' = '%') => {
+    const result = judge({ cas: '108-88-3', threshold, unit, bound }, t)
+    return result.outcome === 'manual' ? result.reason : result.outcome
+  }
+
+  it('judges below, above, across and exactly at the threshold', () => {
+    expect(answer(totals('0.05', '0.05'))).toBe('within')
+    expect(answer(totals('0.15', '0.15'))).toBe('over')
+    expect(answer(totals('0.05', '0.2'))).toBe('straddles')
+    expect(answer(totals('0.1', '0.1'))).toBe('atLimit')
+    expect(answer(totals('0.1', '0.1'), 'below')).toBe('over')
+    expect(answer(totals('0.1', '0.1'), 'atMost')).toBe('within')
+    expect(answer(totals('0.05', '0.05'), 'below', '1000', 'ppm')).toBe('within')
+    expect(answer(totals('0.15', '0.15'), 'below', '1000', 'ppm')).toBe('over')
+  })
+
+  it('does not clear a product whose unknown part could take it over', () => {
+    const open = totals('0.05', '0.05', { min: '90', max: '90' })
+    expect(answer(open)).toBe('unknown')
+    expect(answer(totals('0.15', '0.15', { min: '90', max: '90' }))).toBe('over')
+  })
+
+  it('does not judge a volume basis', () => {
+    expect(answer(totals('0.05', '0.05', undefined, 'volume_percent'))).toBe('basis')
   })
 })
