@@ -61,6 +61,10 @@ const ReviewPage = lazy(() => import('@/features/trade/ReviewPage').then((m) => 
 
 const InventoryPage = lazy(() => import('@/features/inventory/InventoryPage').then((m) => ({ default: m.InventoryPage })))
 const ContainerPage = lazy(() => import('@/features/inventory/ContainerPage').then((m) => ({ default: m.ContainerPage })))
+const ContentsPage = lazy(() => import('@/features/reports/ContentsPage').then((m) => ({ default: m.ContentsPage })))
+const SurveyPage = lazy(() => import('@/features/reports/SurveyPage').then((m) => ({ default: m.SurveyPage })))
+const PrtrPage = lazy(() => import('@/features/reports/PrtrPage').then((m) => ({ default: m.PrtrPage })))
+const PrtrRecordPage = lazy(() => import('@/features/reports/PrtrRecordPage').then((m) => ({ default: m.PrtrRecordPage })))
 const SafetyPage = lazy(() => import('@/features/safety/SafetyPage').then((m) => ({ default: m.SafetyPage })))
 const WorkPage = lazy(() => import('@/features/safety/WorkPage').then((m) => ({ default: m.WorkPage })))
 
@@ -134,6 +138,8 @@ export function App() {
 
   const page = pathname.startsWith('/sds/inbox')
     ? t('nav.received')
+    : pathname.startsWith('/reports/')
+      ? t(pathname.startsWith('/reports/prtr') ? 'nav.prtr' : 'nav.contents')
     : pathname === '/regulations/datasets'
       ? t('nav.datasets')
       : t(titles[`/${pathname.split('/')[1]}` as keyof typeof titles] ?? 'nav.home')
@@ -215,6 +221,11 @@ export function App() {
                   <Route path="/reviews/:id" element={<ReviewPage />} />
                   <Route path="/inventory" element={<InventoryPage />} />
                   <Route path="/inventory/:id" element={<ContainerPage />} />
+                  <Route path="/reports/contents" element={<ContentsPage />} />
+                  <Route path="/reports/contents/new" element={<SurveyPage />} />
+                  <Route path="/reports/contents/:id" element={<SurveyPage />} />
+                  <Route path="/reports/prtr" element={<PrtrPage />} />
+                  <Route path="/reports/prtr/:id" element={<PrtrRecordPage />} />
                   <Route path="/safety" element={<SafetyPage />} />
                   <Route path="/safety/new" element={<WorkPage />} />
                   <Route path="/safety/:id" element={<WorkPage />} />

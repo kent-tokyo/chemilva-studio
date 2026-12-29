@@ -35,6 +35,8 @@ export interface MoveInput {
   from: string
   to: string
   note: string
+  /** The day it happened; blank means today. */
+  on?: string
 }
 
 /** Books one movement. Reading the stock and writing happen in one transaction. */
@@ -72,6 +74,7 @@ export async function move(workspace: Workspace, input: MoveInput) {
         to,
         note: input.note.trim(),
         at: now(),
+        ...(input.on ? { on: input.on } : {}),
       })
     }),
   )

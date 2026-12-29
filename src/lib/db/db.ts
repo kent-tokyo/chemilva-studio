@@ -1,3 +1,4 @@
+import type { PrtrRow, SurveyColumn } from '@/lib/reports/model'
 import type { Movement, Unit, WorkFacts } from '@/lib/inventory/model'
 import { markStale } from './saveState'
 import type { Rule } from '@/lib/impact/model'
@@ -366,6 +367,7 @@ export type StudioDb = Dexie & {
   containers: EntityTable<Container, 'id'>
   stockMoves: EntityTable<StockMove, 'id'>
   works: EntityTable<Work, 'id'>
+  reports: Table<Report, string>
   labelTemplates: EntityTable<LabelTemplate, 'id'>
   fieldDefs: EntityTable<FieldDef, 'id'>
   sds: EntityTable<SdsRecord, 'id'>
@@ -413,6 +415,8 @@ export interface StockMove extends Movement {
   requestId: string
   note: string
   at: string
+  /** The day it happened (YYYY-MM-DD), when the person gave one. */
+  on?: string
 }
 
 export interface Work extends WorkFacts {
@@ -426,6 +430,37 @@ export interface Work extends WorkFacts {
   createdAt: string
   updatedAt: string
 }
+
+interface ReportBase {
+  id: string
+  projectId: string
+  title: string
+  createdAt: string
+  updatedAt: string
+}
+
+/** A customer's content survey. What was sent out is kept as it was. */
+export interface Survey extends ReportBase {
+  kind: 'survey'
+  customer: string
+  dueOn: string
+  revisionIds: string[]
+  /** CAS numbers, as typed or taken from a customer list. */
+  substances: string
+  columns: SurveyColumn[]
+  /** Materials whose names, and everything under them, stay inside. */
+  hidden: string[]
+  issued: { at: string; csv: string }[]
+}
+
+export interface PrtrRecord extends ReportBase {
+  kind: 'prtr'
+  site: string
+  year: number
+  rows: PrtrRow[]
+}
+
+export type Report = Survey | PrtrRecord
 
 export function createDb(name: string): StudioDb {
   const db = new Dexie(name) as StudioDb
@@ -460,6 +495,7 @@ export function createDb(name: string): StudioDb {
     stockMoves: 'id, projectId, containerId',
     works: 'id, projectId, itemId',
   })
+  db.version(13).stores({ reports: 'id, projectId' })
   // A newer build in another tab upgrades the database: this one can no longer write.
   db.on('versionchange', markStale)
   return db
@@ -471,6 +507,6 @@ export const databases: Record<Workspace, StudioDb> = {
   demo: createDb('chemilva-studio-demo'),
 }
 
-export function newId(kind: 'prj' | 'att' | 'sub' | 'sup' | 'itm' | 'rev' | 'scn' | 'ghs' | 'rvw' | 'sds' | 'sdv' | 'fld' | 'rcv' | 'mst' | 'mrc' | 'lbl' | 'tpl' | 'rds' | 'asm' | 'cst' | 'trv' | 'loc' | 'cnt' | 'mov' | 'wrk', workspace: Workspace = 'real'): string {
+export function newId(kind: 'prj' | 'att' | 'sub' | 'sup' | 'itm' | 'rev' | 'scn' | 'ghs' | 'rvw' | 'sds' | 'sdv' | 'fld' | 'rcv' | 'mst' | 'mrc' | 'lbl' | 'tpl' | 'rds' | 'asm' | 'cst' | 'trv' | 'loc' | 'cnt' | 'mov' | 'wrk' | 'rep', workspace: Workspace = 'real'): string {
   return `${workspace === 'demo' ? 'demo_' : ''}${kind}_${crypto.randomUUID()}`
 }

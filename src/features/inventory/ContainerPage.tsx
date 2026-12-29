@@ -68,7 +68,7 @@ export function ContainerPage() {
             <TableBody>
               {history.map((m) => (
                 <TableRow key={m.id}>
-                  <TableCell>{new Date(m.at).toLocaleString(i18n.language)}</TableCell>
+                  <TableCell>{m.on ?? new Date(m.at).toLocaleString(i18n.language)}</TableCell>
                   <TableCell>{t(`inventory.kind.${m.kind}`)}</TableCell>
                   <TableCell className="text-right tabular-nums">
                     {m.quantity} {container.unit}
@@ -103,6 +103,7 @@ function MoveForm({ stock, container }: { stock: Stock; container: Container }) 
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const [note, setNote] = useState('')
+  const [on, setOn] = useState('')
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
   // One number per filled form: pressing twice books once.
@@ -112,7 +113,7 @@ function MoveForm({ stock, container }: { stock: Stock; container: Container }) 
     setProblem('')
     setBusy(true)
     try {
-      await move(workspace, { containerId: container.id, requestId, kind, quantity, unit, from, to, note })
+      await move(workspace, { containerId: container.id, requestId, kind, quantity, unit, from, to, note, on })
       setRequestId(crypto.randomUUID())
       setQuantity('')
       setNote('')
@@ -139,6 +140,7 @@ function MoveForm({ stock, container }: { stock: Stock; container: Container }) 
       </div>
       {(kind === 'out' || kind === 'move') && <Choice id="from" label={t('inventory.from')} value={from} onChange={setFrom} options={options} />}
       {kind !== 'out' && <Choice id="to" label={kind === 'adjust' ? t('inventory.location') : t('inventory.to')} value={to} onChange={setTo} options={options} />}
+      <Text id="move-on" type="date" label={t('inventory.movedOn')} value={on} onChange={setOn} />
       <Text id="move-note" label={t('inventory.note')} value={note} onChange={setNote} />
       <div className="grid content-end justify-items-start gap-1">
         {problem && (
