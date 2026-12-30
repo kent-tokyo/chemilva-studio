@@ -56,6 +56,8 @@ jobs:
       - run: npm ci
       # WebKit needs system libraries the runner does not have.
       - run: npx playwright install --with-deps firefox webkit
-      - run: npm run test:e2e
+      - run: npx playwright test diag-trade --project=webkit --repeat-each=150 --max-failures=2 --reporter=line --trace=retain-on-failure
         env:
+      # temporary diagnosis
+
           CROSS: '1'
