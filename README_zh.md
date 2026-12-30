@@ -1,5 +1,8 @@
 # Chemilva Studio
 
+[![Version](https://img.shields.io/github/package-json/v/kent-tokyo/chemilva-studio?label=version)](package.json)
+[![CI](https://github.com/kent-tokyo/chemilva-studio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kent-tokyo/chemilva-studio/actions/workflows/ci.yml?query=branch%3Amain)
+
 [English](README.md) | [日本語](README_ja.md) | **简体中文**
 
 基于 [Chemilva](https://github.com/kent-tokyo/chemilva) 引擎、用于化学品产品安全工作的浏览器应用。数据保存在浏览器中。本应用不保证法规合规。

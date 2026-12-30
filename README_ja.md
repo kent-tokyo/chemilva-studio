@@ -1,5 +1,8 @@
 # Chemilva Studio
 
+[![Version](https://img.shields.io/github/package-json/v/kent-tokyo/chemilva-studio?label=version)](package.json)
+[![CI](https://github.com/kent-tokyo/chemilva-studio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kent-tokyo/chemilva-studio/actions/workflows/ci.yml?query=branch%3Amain)
+
 [English](README.md) | **日本語** | [简体中文](README_zh.md)
 
 [Chemilva](https://github.com/kent-tokyo/chemilva)エンジンを使う、化学品の製品安全業務向けブラウザアプリです。データはブラウザ内に保存します。法令適合を保証するものではありません。
