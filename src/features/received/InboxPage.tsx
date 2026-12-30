@@ -1,3 +1,4 @@
+import { MAX_OCR_PAGES, ocrLanguages, ocrPdf, type OcrLanguage } from '@/lib/received/ocr'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -22,7 +23,7 @@ const rowId = (r: ReceivedDoc) => r.id
 const rowName = (r: ReceivedDoc) => `${r.productCode} ${r.productName}`
 
 export function InboxPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const { workspace, active } = useStudio()
   const data = useLiveQuery(async () => {
@@ -40,6 +41,27 @@ export function InboxPage() {
   const empty = { kind: 'sds', supplier: 'none', code: '', name: '', issuedOn: '', receivedOn: today(), reviewBy: '' }
   const [form, setForm] = useState(empty)
   const set = (key: keyof typeof empty) => (value: string) => setForm((f) => ({ ...f, [key]: value }))
+
+  const [language, setLanguage] = useState<OcrLanguage>(() => (i18n.language === 'zh-CN' ? 'chi_sim' : i18n.language === 'ja' ? 'jpn' : 'eng'))
+  const [page, setPage] = useState('')
+
+  const recognise = async () => {
+    if (!file) return
+    setProblem('')
+    setBusy(true)
+    try {
+      const lines = await ocrPdf(new Uint8Array(file.data), language, (number, pages) => setPage(t('received.ocrPage', { number, pages })))
+      if (lines.length === 0) return setProblem(t('received.ocrNothing'))
+      setFile({ ...file, read: { ...file.read, lines } })
+      setForm((f) => ({ ...f, name: f.name || (findProductName(lines)?.name ?? '') }))
+    } catch (error) {
+      const tooMany = error instanceof ExtractError && error.code === 'tooManyPages'
+      setProblem(tooMany ? t('received.ocrTooMany', { max: MAX_OCR_PAGES }) : t('received.ocrFailed'))
+    } finally {
+      setBusy(false)
+      setPage('')
+    }
+  }
 
   const choose = async (chosen: File | undefined) => {
     setFile(null)
@@ -146,6 +168,22 @@ export function InboxPage() {
               <Alert>
                 <AlertDescription>{t('received.noText')}</AlertDescription>
               </Alert>
+            )}
+            {file && file.read.lines.length === 0 && /\.pdf$/i.test(file.name) && (
+              <div className="grid gap-2 rounded-lg border p-3">
+                <Choice
+                  id="received-ocr"
+                  label={t('received.ocrLanguage')}
+                  value={language}
+                  onChange={(value) => setLanguage(value as OcrLanguage)}
+                  options={ocrLanguages.map((l) => [l, t(`received.ocr_${l}`)])}
+                />
+                <p className="text-muted-foreground">{t('received.ocrHelp')}</p>
+                <Button variant="outline" className="justify-self-start" disabled={busy} onClick={() => void recognise()}>
+                  {t('received.ocrRead')}
+                </Button>
+                <p role="status">{page}</p>
+              </div>
             )}
             <div className="grid gap-3 sm:grid-cols-2">
               <Choice

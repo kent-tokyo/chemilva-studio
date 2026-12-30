@@ -33,7 +33,8 @@ const serviceWorker: Plugin = {
     const files = readdirSync(out, { recursive: true, withFileTypes: true })
       .filter((f) => f.isFile())
       .map((f) => path.relative(out, path.join(f.parentPath, f.name)).split(path.sep).join('/'))
-      .filter((f) => f !== 'sw.js' && f !== '_headers')
+      // Text recognition is large and rarely used: kept on first use instead (src/pwa/sw.js).
+      .filter((f) => f !== 'sw.js' && f !== '_headers' && !f.startsWith('ocr/'))
       .sort();
     const hash = createHash('sha256');
     for (const file of files) hash.update(file).update(readFileSync(path.join(out, file)));

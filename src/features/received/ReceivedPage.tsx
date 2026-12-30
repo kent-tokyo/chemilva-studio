@@ -1,3 +1,4 @@
+import { OCR_MARK } from '@/lib/received/ocr'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, Download, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
@@ -157,7 +158,7 @@ function Detail({ doc, file, others }: { doc: ReceivedDoc; file: Attachment; oth
                 <span className="text-muted-foreground">{f.location}</span> {f.name} · {f.cas}
                 {f.min && ` · ${f.min === f.max ? f.min : `${f.min}–${f.max}`} %`}
                 {f.written && <span className="text-muted-foreground"> · {t('received.written', { text: f.written })}</span>}
-                {f.unsure && <span className="text-destructive block">{t('received.unsure')}</span>}
+                {f.unsure && <span className="text-destructive block">{t(f.location.endsWith(OCR_MARK) ? 'received.ocrCheck' : 'received.unsure')}</span>}
               </span>
               <Button size="sm" variant="outline" disabled={taken(f)} onClick={() => write([...rows, takenRow(f)])}>
                 {t(taken(f) ? 'received.taken' : 'received.take')}

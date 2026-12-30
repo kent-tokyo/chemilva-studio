@@ -179,6 +179,8 @@ export function findComponents(lines: TextLine[]): FoundComponent[] {
       const written = normal.trim().slice(0, 200)
       return [...new Set(numbers)].map((cas) => ({ name: '', cas, min: '', max: '', location, written, unsure: true }))
     }
+    // A recognised line may be misread, so it is never taken over in bulk.
+    const scanned = location.endsWith(' (OCR)')
     const rest = normal
       .replace(numbers[0]!, '\t')
       .replace(EC_NUMBER, '\t')
@@ -190,7 +192,7 @@ export function findComponents(lines: TextLine[]): FoundComponent[] {
       .split('\t')
       .map((part) => part.trim())
       .find((part) => /\p{L}/u.test(part))
-    return [{ name: name ?? '', cas: numbers[0]!, ...amount, written: amount.written.slice(0, 200), location }]
+    return [{ name: name ?? '', cas: numbers[0]!, ...amount, unsure: amount.unsure || scanned, written: amount.written.slice(0, 200), location }]
   })
 }
 

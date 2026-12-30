@@ -34,7 +34,12 @@ self.addEventListener('fetch', (event) => {
       // Every address of the app is the same page; a file with an extension is itself.
       const found = await cache.match(request.mode === 'navigate' && !url.pathname.includes('.') ? '/' : request, { ignoreSearch: true, ignoreVary: true })
       if (found) return found
-      return (await caches.match(request, { ignoreVary: true })) ?? fetch(request)
+      const kept = await caches.match(request, { ignoreVary: true })
+      if (kept) return kept
+      const response = await fetch(request)
+      // Text recognition is left out of the install and kept once it has been used.
+      if (url.pathname.startsWith('/ocr/') && response.ok) await cache.put(request, response.clone())
+      return response
     })(),
   )
 })
