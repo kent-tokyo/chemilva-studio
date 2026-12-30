@@ -12,6 +12,7 @@ import { sectionStates, type SdsComponent, type SdsDocument, type SdsProperty, t
 import { today } from './download'
 import { Masking } from './Masking'
 import { Phrases } from './Phrases'
+import { Statements } from './Statements'
 import type { Withheld } from '@/lib/sds/masking'
 import { Choice, Text } from './fields'
 
@@ -140,6 +141,12 @@ function SectionText({ document: d, change, number }: Props & { number: number }
         value={section.text}
         onChange={(text) => set({ text })}
       />
+      {number === 2 && (d.language === 'ja' || d.language === 'en') && (
+        <Statements
+          language={d.language}
+          insert={(wording) => set({ state: 'reported', text: section.state === 'reported' && section.text ? `${section.text}\n${wording}` : wording })}
+        />
+      )}
       <Phrases
         section={number}
         language={d.language}

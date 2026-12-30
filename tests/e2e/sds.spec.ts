@@ -218,3 +218,14 @@ test('a trade secret is withheld with a kept record, and saved phrases are reuse
   await page.getByRole('button', { name: /^3\. / }).click()
   await expect(page.getByText('Keep this record for five years', { exact: false })).toBeVisible()
 })
+
+test('the published wording of H and P codes is inserted into section 2', async ({ page }) => {
+  await setUp(page)
+  await importFile(page, JSON.parse(readFileSync('tests/fixtures/sds-synthetic.json', 'utf8')))
+  await page.getByRole('button', { name: /^2\. / }).click()
+  await page.getByLabel('H and P codes').fill('h225, P501 H999')
+  await page.getByRole('button', { name: 'Insert the published wording' }).click()
+  await expect(page.getByLabel('Content')).toHaveValue(/H225 Highly flammable liquid and vapour\./)
+  await expect(page.getByText('No published wording for: H999')).toBeVisible()
+  await expect(page.getByText('Complete the blank or choose the option in: P501')).toBeVisible()
+})

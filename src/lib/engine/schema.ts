@@ -217,6 +217,7 @@ export type Expansion = z.infer<typeof expansionSchema>
 
 export type EngineCall =
   | { type: 'hs'; direction: 'import' | 'export'; op: 'search' | 'lookup' | 'suggest'; value: string; asOf: string }
+  | { type: 'statements'; codes: string[]; lang: 'ja' | 'en' }
   | { type: 'us49'; request: string }
   | { type: 'us49Sds'; document: string }
   | { type: 'road'; load: string }

@@ -89,6 +89,10 @@ export async function classify(mixture: unknown, ruleBook: 'jis' | 'clp') {
   return (await call({ type: 'classify', mixture, ruleBook })).data as Answer<ClassifyResult>
 }
 
+export async function statements(codes: string[], lang: 'ja' | 'en') {
+  return (await call({ type: 'statements', codes, lang })).data as { code: string; text: string | null }[]
+}
+
 export async function evaluateMixture(mixture: unknown, asOf: string) {
   const { data, labels } = await call({ type: 'mixture', mixture, asOf })
   return { answer: data as Answer<MixtureReport>, labels }
