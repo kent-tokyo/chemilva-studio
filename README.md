@@ -1,5 +1,8 @@
 # Chemilva Studio
 
+[![Version](https://img.shields.io/github/package-json/v/kent-tokyo/chemilva-studio?label=version)](package.json)
+[![CI](https://github.com/kent-tokyo/chemilva-studio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kent-tokyo/chemilva-studio/actions/workflows/ci.yml?query=branch%3Amain)
+
 **English** | [日本語](README_ja.md) | [简体中文](README_zh.md)
 
 A browser app for chemical product safety work, built on the [Chemilva](https://github.com/kent-tokyo/chemilva) engine. Data stays in your browser. It does not certify legal compliance.
