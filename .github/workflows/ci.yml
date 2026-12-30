@@ -48,6 +48,11 @@ jobs:
   browsers:
     name: Main flows in Firefox and WebKit
     runs-on: ubuntu-latest
+    # The browsers and the system libraries WebKit needs come with the image; installing them
+    # from the apt mirror has taken over ten minutes. Keep the tag at the version of @playwright/test.
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      options: --user 1001
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -58,8 +63,6 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # WebKit needs system libraries the runner does not have.
-      - run: npx playwright install --with-deps firefox webkit
       - run: npm run test:e2e
         env:
           CROSS: '1'

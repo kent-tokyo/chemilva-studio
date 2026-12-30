@@ -3,9 +3,28 @@
 // BUILD and FILES are written in by the build (vite.config.ts).
 const CACHE = `studio-${BUILD}`
 
+// During a deploy a host can answer a missing file with the app's page: that is not the file.
+const isFile = (url, response) =>
+  response.ok && (url === '/' || url.endsWith('.html') || !response.headers.get('content-type')?.startsWith('text/html'))
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(FILES.map((url) => new Request(url, { cache: 'reload' })))),
+    (async () => {
+      const cache = await caches.open(CACHE)
+      try {
+        await Promise.all(
+          FILES.map(async (url) => {
+            const response = await fetch(new Request(url, { cache: 'reload' }))
+            if (!isFile(url, response)) throw new Error(`Not fetched: ${url}`)
+            await cache.put(url, response)
+          }),
+        )
+      } catch (error) {
+        // A build is kept whole or not at all; the browser tries again later.
+        await caches.delete(CACHE)
+        throw error
+      }
+    })(),
   )
 })
 
@@ -38,7 +57,7 @@ self.addEventListener('fetch', (event) => {
       if (kept) return kept
       const response = await fetch(request)
       // Text recognition is left out of the install and kept once it has been used.
-      if (url.pathname.startsWith('/ocr/') && response.ok) await cache.put(request, response.clone())
+      if (url.pathname.startsWith('/ocr/') && isFile(url.pathname, response)) await cache.put(request, response.clone())
       return response
     })(),
   )
