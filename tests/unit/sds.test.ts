@@ -17,7 +17,7 @@ import { deleteRevision, InUse } from '../../src/lib/db/formulations'
 import { fromMhlwSchema, sdsReportSchema, toMhlwSchema } from '../../src/lib/engine/schema'
 import { exportBackup, parseBackup, restoreBackup } from '../../src/lib/io/backup'
 import { applyCandidates, buildCandidates, candidateKeys, changedKeys } from '../../src/lib/sds/candidates'
-import { leaksOf, reveal, tenPercentBand, withhold } from '../../src/lib/sds/masking'
+import { leaksOf, prescribedRange, reveal, tenPercentBand, withhold } from '../../src/lib/sds/masking'
 import { splitKeys, staleSds } from '../../src/lib/sds/updates'
 import { concentrationOf, documentSchema, emptyDocument, targetOf } from '../../src/lib/sds/model'
 
@@ -182,6 +182,24 @@ describe('a component notified under a substitute name', () => {
     made.document.sections[14] = { number: 15, state: 'reported', text: `CAS ${c.cas} is listed`, references: [] }
     expect(leaksOf(made.document, [made.record])).toContain(c.cas)
     expect(reveal(made.document, made.record).composition.components[0]).toEqual(c)
-    expect(withhold({ ...d, jurisdiction: 'US' }, c.id, 'x', '')).toBeNull()
+    expect(withhold({ ...d, jurisdiction: 'EU' }, c.id, 'x', '')).toBeNull()
+  })
+})
+
+describe('the ranges 29 CFR 1910.1200(i) prescribes', () => {
+  it('takes the narrowest, combines two of (A) to (G), and otherwise offers none', () => {
+    const range = (a: number, b: number) => {
+      const found = prescribedRange(a, b)
+      return found && [found.min, found.max]
+    }
+    expect(range(0.6, 0.9)).toEqual([0.1, 1])
+    expect(range(12, 18)).toEqual([10, 30])
+    expect(range(4, 6)).toEqual([3, 7])
+    expect(range(2, 6)).toEqual([1, 7])
+    expect(range(0.2, 1.2)).toEqual([0.1, 1.5])
+    expect(range(8, 20)).toEqual([7, 30])
+    expect(range(90, 100)).toEqual([80, 100])
+    expect(range(20, 45)).toBeNull()
+    expect(range(0.05, 0.05)).toBeNull()
   })
 })

@@ -365,6 +365,11 @@ function Detail({
       </div>
       {revision.reason && <p>{t('sds.reasonShown', { reason: revision.reason })}</p>}
       {!editable && <p className="text-muted-foreground">{t('sds.immutable')}</p>}
+      {d.jurisdiction === 'CN' && d.language !== 'zh-CN' && (
+        <Alert>
+          <AlertDescription>{t('sds.chineseRequired')}</AlertDescription>
+        </Alert>
+      )}
       {editable && leaks.length > 0 && (
         <Alert variant="destructive">
           <AlertDescription className="break-all">{t('sds.leaks', { list: leaks.join(', ') })}</AlertDescription>
