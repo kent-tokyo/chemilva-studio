@@ -24,3 +24,18 @@ for (const [name, path, file] of [
     expect(failed).toBe(2)
   })
 }
+
+// Firefox reports the files it drops when a page is left as failed. Reloading then would cancel
+// the move to the next page.
+test('a file that fails while the page is being left does not reload it', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await page.route('**/dropped.js', (route) => route.abort())
+  await page.evaluate(() => {
+    Object.assign(window, { stayed: true })
+    window.dispatchEvent(new Event('beforeunload'))
+    document.head.append(Object.assign(document.createElement('script'), { src: '/dropped.js' }))
+  })
+  await page.waitForTimeout(1000)
+  expect(await page.evaluate(() => 'stayed' in window)).toBe(true)
+})
