@@ -2,6 +2,7 @@ import init, {
   classify_mixture_json,
   composition_expand_json,
   ghs_endpoint_label,
+  ghs_statement,
   ghs_lookup_json,
   check_jp_road_transport_json,
   HsTable,
@@ -61,6 +62,11 @@ function run(request: EngineRequest): { data: unknown; codes: string[] } {
             table.free()
           }
         }),
+        codes: [],
+      }
+    case 'statements':
+      return {
+        data: request.codes.map((code) => ({ code, text: ghs_statement(code, request.lang) ?? null })),
         codes: [],
       }
     case 'us49':

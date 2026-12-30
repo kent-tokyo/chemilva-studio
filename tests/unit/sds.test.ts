@@ -17,6 +17,7 @@ import { deleteRevision, InUse } from '../../src/lib/db/formulations'
 import { fromMhlwSchema, sdsReportSchema, toMhlwSchema } from '../../src/lib/engine/schema'
 import { exportBackup, parseBackup, restoreBackup } from '../../src/lib/io/backup'
 import { applyCandidates, buildCandidates, candidateKeys, changedKeys } from '../../src/lib/sds/candidates'
+import { hasBlank, statementCodes } from '../../src/lib/sds/statements'
 import { leaksOf, prescribedRange, reveal, tenPercentBand, withhold } from '../../src/lib/sds/masking'
 import { splitKeys, staleSds } from '../../src/lib/sds/updates'
 import { concentrationOf, documentSchema, emptyDocument, targetOf } from '../../src/lib/sds/model'
@@ -201,5 +202,14 @@ describe('the ranges 29 CFR 1910.1200(i) prescribes', () => {
     expect(range(90, 100)).toEqual([80, 100])
     expect(range(20, 45)).toBeNull()
     expect(range(0.05, 0.05)).toBeNull()
+  })
+})
+
+describe('statement codes', () => {
+  it('are read as written, and published blanks are noticed', () => {
+    expect(statementCodes('h225, P303 + P361 + P353\nH225 EUH066')).toEqual(['H225', 'P303+P361+P353', 'EUH066'])
+    expect(hasBlank('内容物/容器を…に廃棄すること。')).toBe(true)
+    expect(hasBlank('Rinse skin with water [or shower].')).toBe(true)
+    expect(hasBlank('Highly flammable liquid and vapour.')).toBe(false)
   })
 })
