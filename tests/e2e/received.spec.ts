@@ -108,3 +108,65 @@ test('PDF originals, scans and broken files', async ({ page }, info) => {
   await page.screenshot({ path: info.outputPath('narrow.png'), fullPage: true })
   expect(errors).toEqual([])
 })
+
+test('a scanned PDF is recognised in the browser and every row is left to be checked', async ({ page }) => {
+  test.setTimeout(90_000)
+  const outside: string[] = []
+  page.on('request', (r) => {
+    if (!r.url().startsWith('http://localhost:4173') && /^https?:/.test(r.url())) outside.push(r.url())
+  })
+  await setUp(page)
+  await page.goto('/sds/inbox')
+  // A page that is only a picture: there is no text in the file to read.
+  const jpeg = Buffer.from(
+    await page.evaluate(() => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 1240
+      canvas.height = 400
+      const context = canvas.getContext('2d')!
+      context.fillStyle = '#fff'
+      context.fillRect(0, 0, 1240, 400)
+      context.fillStyle = '#000'
+      context.font = '40px sans-serif'
+      context.fillText('Product name: Test Thinner', 60, 100)
+      context.fillText('Toluene    108-88-3    10-20%', 60, 220)
+      return canvas.toDataURL('image/jpeg', 0.95).split(',')[1]!
+    }),
+    'base64',
+  )
+  await page.getByLabel('File', { exact: true }).setInputFiles({ name: 'scan.pdf', mimeType: 'application/pdf', buffer: imagePdf(jpeg, 1240, 400) })
+  await page.getByLabel('Language of the document').click()
+  await page.getByRole('option', { name: 'English' }).click()
+  await page.getByRole('button', { name: 'Recognise the text (OCR)' }).click()
+  await expect(page.getByLabel('Product name', { exact: true })).toHaveValue('Test Thinner', { timeout: 60_000 })
+  await page.getByLabel('Supplier product code').fill('SC-1')
+  await page.getByRole('button', { name: 'Register' }).click()
+  await expect(page.getByText('Read by character recognition', { exact: false })).toBeVisible()
+  await expect(page.getByText('108-88-3').first()).toBeVisible()
+  // The recognition engine and its data come from this site only.
+  expect(outside).toEqual([])
+})
+
+function imagePdf(jpeg: Buffer, width: number, height: number): Buffer {
+  const content = `q ${width / 2} 0 0 ${height / 2} 0 0 cm /I Do Q`
+  const objects = [
+    Buffer.from('<< /Type /Catalog /Pages 2 0 R >>'),
+    Buffer.from('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'),
+    Buffer.from(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width / 2} ${height / 2}] /Resources << /XObject << /I 4 0 R >> >> /Contents 5 0 R >>`),
+    Buffer.concat([
+      Buffer.from(`<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`),
+      jpeg,
+      Buffer.from('\nendstream'),
+    ]),
+    Buffer.from(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`),
+  ]
+  let file = Buffer.from('%PDF-1.4\n')
+  const offsets = objects.map((body, i) => {
+    const at = file.length
+    file = Buffer.concat([file, Buffer.from(`${i + 1} 0 obj\n`), body, Buffer.from('\nendobj\n')])
+    return at
+  })
+  const xref = file.length
+  const table = offsets.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')
+  return Buffer.concat([file, Buffer.from(`xref\n0 6\n0000000000 65535 f \n${table}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`)])
+}

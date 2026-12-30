@@ -1,6 +1,7 @@
 node_modules
 dist
 public/fumi
+public/ocr
 public/third-party-licenses.txt
 test-results
 playwright-report
