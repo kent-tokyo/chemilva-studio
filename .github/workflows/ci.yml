@@ -58,6 +58,10 @@ jobs:
       - run: npx playwright install --with-deps firefox webkit
       - run: npx playwright test diag-trade --project=webkit --repeat-each=150 --max-failures=2 --reporter=line --trace=retain-on-failure
         env:
-      # temporary diagnosis
-
           CROSS: '1'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: failure()
+        with:
+          name: browsers-test-results
+          path: test-results
+          retention-days: 7
