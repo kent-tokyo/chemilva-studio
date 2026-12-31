@@ -219,6 +219,8 @@ export const zhCN: Dictionary = {
     reason_unknown_components: '成分数据未知',
     reason_missing_input: '缺少输入',
     reason_unsupported_input: '不支持的输入',
+    reason_range_limit: '有{{found}}个组分的浓度为范围值，超过可计算的{{limit}}个。请将部分含量确定为单一数值',
+    span: '（最轻结果：{{mildest}}，最重结果：{{severest}}）',
     changed: '有变化',
     evidence: '依据',
     requiresTesting: '需要试验',

@@ -9,7 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Spinner } from '@/components/ui/spinner'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { classify, engineVersion, evaluateMixture, expand, type ExpandOutcome, type Answer, type ClassifyResult } from '@/lib/engine/client'
-import type { LabelMap, MixtureReport, Verdict } from '@/lib/engine/schema'
+import type { LabelMap, MixtureReport } from '@/lib/engine/schema'
+import { verdictText } from './verdict-text'
 import { classifyInput, mixtureInput, needsExpansion, type Candidate, type EvaluationContext } from '@/lib/evaluation/input'
 import { sha256 } from '@/lib/io/backup'
 
@@ -108,13 +109,6 @@ export function Results({ columns: entered, context, asOf, revisions }: { column
   const results = useEvaluations(columns, context, asOf, ruleBook)
   const language = i18n.language as 'en' | 'ja' | 'zh-CN'
 
-  const verdictText = (verdict: Verdict) => {
-    if (verdict.state === 'classified') return t('compare.category', { category: verdict.category })
-    if (verdict.state === 'not_classified') return t('compare.notClassified')
-    const range = verdict.at_lower || verdict.at_upper ? ` (${verdict.at_lower ?? '–'} / ${verdict.at_upper ?? '–'})` : ''
-    return `${t('compare.undetermined')}: ${t(`compare.reason_${verdict.reason}`)}${range}`
-  }
-
   const header = (
     <TableHeader>
       <TableRow>
@@ -192,7 +186,7 @@ export function Results({ columns: entered, context, asOf, revisions }: { column
                       ? r.classification.value.report.outcomes.find((o) => o.endpoint === outcome.endpoint)
                       : undefined,
                   )
-                  const texts = cells.map((o) => (o ? verdictText(o.verdict) : '—'))
+                  const texts = cells.map((o) => (o ? verdictText(t, o) : '—'))
                   return (
                     <TableRow key={outcome.endpoint}>
                       <TableCell className="whitespace-normal">

@@ -219,6 +219,8 @@ export const ja: Dictionary = {
     reason_unknown_components: '成分データが不明',
     reason_missing_input: '必要な入力がない',
     reason_unsupported_input: '対応していない入力',
+    reason_range_limit: '濃度に幅のある成分が{{found}}件あり、計算できる{{limit}}件を超えています。含有量を一つの値に確定して件数を減らしてください',
+    span: '（最も緩い結果：{{mildest}}、最も厳しい結果：{{severest}}）',
     changed: '変更あり',
     evidence: '根拠',
     requiresTesting: '試験が必要',

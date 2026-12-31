@@ -60,7 +60,7 @@ npm run test:e2e
 
 **United States and China**: a US SDS can withhold a trade secret using the concentration ranges of 29 CFR 1910.1200(i); a China SDS written in another language shows that a Chinese version is required.
 
-**Published H and P wording**: in section 2 of an English or Japanese SDS, enter codes such as `H225 P210` and the published wording is inserted. Codes without a published text and blanks still to be completed are named. Engine: Chemilva 0.6.0.
+**Published H and P wording**: in section 2 of an English or Japanese SDS, enter codes such as `H225 P210` and the published wording is inserted. Codes without a published text and blanks still to be completed are named. Engine: Chemilva 0.9.0.
 
 **Scanned documents**: a received PDF with no text (up to 20 pages) can be recognised in the browser (Japanese, Simplified Chinese, English). Recognised rows are marked and are never taken over in bulk.
 
