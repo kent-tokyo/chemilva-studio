@@ -726,7 +726,7 @@ export const ja: Dictionary = {
     },
     history: '対策履歴',
   },
-  reports: {
+  reports: { handledHeading: '出庫からの取扱量', handledScope: 'この事業所のその年度の出庫量と配合から、エンジンが計算します。製造やその他の使用は含まないため、法令上の取扱量の全部ではありません。採用する値は下の欄に入力してください。', handledFailed: '取扱量を計算できませんでした。', leftOut: '配合を集計できないため除いた版：{{names}}', designation: '政令番号と名称', handledIssued: '取扱量（出庫分）', threshold: '算入する含有率', notCalculated: '計算できません', atLeast: '{{value}} kg以上', notListed: 'PRTRのリストにない物質：{{list}}', noListed: '出庫分に対象物質はありません。', handledCsv: '計算結果をダウンロード（CSV）', handledCode: { assessed: '計算済み', needs_information: '情報が足りません', not_reportable: '対象外（第二種）', class_i: '第一種', specified_class_i: '特定第一種', class_ii: '第二種', conversion_missing: '元素または無水物への換算係数がありません', condition_unconfirmed: '法令の条件の確認が必要です', basis_not_mass: '配合が質量基準ではありません', threshold_undecided: '含有率の範囲が算入の境目をまたぎます', unknown_composition: '成分の一部が不明なため上限がありません', density_missing: '体積で出庫しており、密度がありません', outside_snapshot_period: '同梱リストが年度全体を含みません', issued_quantity_is_not_the_whole_statutory_handled_amount: '出庫量は法令上の取扱量の全部ではありません。', excluded_products_not_evaluated: '法令の対象外となる製品は判定していません。', reporting_obligation_not_evaluated: '届出の要否は判定していません。', },
     survey: '含有調査', newSurvey: '調査を追加', noSurveys: '調査はまだありません。', notFound: 'この記録は現在のプロジェクトにありません。',
     surveyScope: '顧客回答用の汎用の表です。chemSHERPAなどの公式形式ではありません。',
     surveyTitle: '調査名', customer: '顧客', dueOn: '回答期限', versions: '調査対象の製品の版', needIssued: '先に製品の版を発行してください。',
@@ -741,7 +741,7 @@ export const ja: Dictionary = {
     noSupplier: '仕入先なし', ownRows: '製品自体の行', evidence: '根拠原本', noEvidence: 'これらの原料にひも付く受領資料はありません。',
     outside: '顧客向けファイル', outsideHelp: '上で選んだ列だけを書き出します。送る前に内容を確認してください。作成したファイルは残ります。',
     noColumns: '列を1つ以上選んでください。', issue: '顧客向けファイルを作成（CSV）', issuedFiles: '作成済みのファイル',
-    prtrScope: '確認用の集計表です。排出量や取扱量の計算、届出の要否の判定、提出は行いません。',
+    prtrScope: '確認用の作業表です。Studioは排出量の推計、届出の要否の判定、提出を行いません。',
     newPrtr: '事業所と年度を開く', year: '年度', yearHelp: '4月〜翌年3月', fy: '{{year}}年度', open: '開く', needSite: '先に事業所のある保管場所を登録してください。',
     prtrNeeds: '事業所を選び、年度を4桁で入力してください。', noPrtr: '記録はまだありません。',
     doubled: '{{outer}}は{{inner}}を含み、両方が出庫されています。両方の量を入力すると二重計上になります。',

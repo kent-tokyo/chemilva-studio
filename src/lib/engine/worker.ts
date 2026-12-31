@@ -10,6 +10,7 @@ import init, {
   us49_transport_json,
   GhsCatalog,
   mixture_evaluate_json,
+  prtr_handled_json,
   regulatory_lookup_json,
   RegulatoryRegistry,
   sds_assess_changes_json,
@@ -20,7 +21,7 @@ import init, {
   sds_validate_detailed_json,
 } from '@kent-tokyo/chemilva'
 import wasmUrl from '@kent-tokyo/chemilva/chemilva_wasm_bg.wasm?url'
-import { classificationSchema, fromMhlwSchema, ghsLookupSchema, lookupSchema, mixtureReportSchema, assessmentSchema, expansionSchema, sdsDiffSchema, sdsReportSchema, toMhlwSchema, type EngineRequest, type EngineResponse } from './schema'
+import { classificationSchema, fromMhlwSchema, ghsLookupSchema, lookupSchema, mixtureReportSchema, assessmentSchema, expansionSchema, handledSchema, sdsDiffSchema, sdsReportSchema, toMhlwSchema, type EngineRequest, type EngineResponse } from './schema'
 import { availableLaws, labelsFor, screenItems } from './screen'
 
 let ready: Promise<unknown> | undefined
@@ -64,6 +65,8 @@ function run(request: EngineRequest): { data: unknown; codes: string[] } {
         }),
         codes: [],
       }
+    case 'handled':
+      return { data: answer(() => handledSchema.parse(JSON.parse(prtr_handled_json(JSON.stringify(request.input))))), codes: [] }
     case 'statements':
       return {
         data: request.codes.map((code) => ({ code, text: ghs_statement(code, request.lang) ?? null })),
