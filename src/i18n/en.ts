@@ -217,6 +217,8 @@ export const en = {
     reason_unknown_components: 'ingredient data unknown',
     reason_missing_input: 'input missing',
     reason_unsupported_input: 'input not supported',
+    reason_range_limit: '{{found}} components have a concentration range, more than the {{limit}} that can be calculated. Fix some contents to a single value',
+    span: '(mildest: {{mildest}}, most severe: {{severest}})',
     changed: 'Changed',
     evidence: 'Evidence',
     requiresTesting: 'Needs testing',

@@ -110,6 +110,17 @@ const verdict = z.object({
   at_lower: z.string().nullable().optional(),
   at_upper: z.string().nullable().optional(),
 })
+/** Most components with a concentration range the engine searches for acute toxicity. */
+export const ENGINE_RANGE_LIMIT = 14
+
+/** Absent when every concentration is a single value. */
+const search = z.object({
+  ranged_components: z.number(),
+  points_evaluated: z.number(),
+  limit_reached: z.boolean(),
+  total_limited: z.boolean(),
+})
+
 export const classificationSchema = z.object({
   outcomes: z.array(
     z.object({
@@ -118,6 +129,7 @@ export const classificationSchema = z.object({
       rule: z.string(),
       cutoffs: z.array(z.string()),
       contributions: z.array(z.object({ component_id: z.string(), category: z.string() })),
+      search: search.optional(),
     }),
   ),
   requires_testing: z.array(z.string()),
