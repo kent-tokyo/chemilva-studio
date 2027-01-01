@@ -24,7 +24,7 @@
     "@fontsource-variable/noto-sans-jp": "6.0.1",
     "@fontsource-variable/noto-sans-sc": "6.0.1",
     "@hookform/resolvers": "7.0.40",
-    "@kent-tokyo/chemilva": "0.12.0",
+    "@kent-tokyo/chemilva": "0.13.0",
     "@kent-tokyo/mojifolia": "0.1.0",
     "@tanstack/react-table": "8.21.3",
     "class-variance-authority": "0.7.1",
