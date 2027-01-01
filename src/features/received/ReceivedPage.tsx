@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { NativeSelect } from '@/components/ui/native-select'
 import { Input } from '@/components/ui/input'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -303,7 +304,7 @@ function Detail({ doc, file, others }: { doc: ReceivedDoc; file: Attachment; oth
                       </TableCell>
                     ))}
                     <TableCell className="align-top">
-                      <select
+                      <NativeSelect
                         aria-label={t('received.cell', { field: t('formulation.basis'), number: i + 1 })}
                         className="border-input bg-background h-8 rounded-lg border px-2"
                         value={row.basis}
@@ -314,7 +315,7 @@ function Detail({ doc, file, others }: { doc: ReceivedDoc; file: Attachment; oth
                             {t(`formulation.${b}`)}
                           </option>
                         ))}
-                      </select>
+                      </NativeSelect>
                     </TableCell>
                     <TableCell className="align-top text-xs">
                       {row.location}

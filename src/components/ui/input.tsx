@@ -1,7 +1,9 @@
 import * as React from "react"
 import { cn } from "cn"
+import { useTypedValue } from "@/components/ui/use-typed-value"
 
-function Input({ className, type, ...props }: React.ComponentProps<"input">) {
+function Input({ className, type, value, defaultValue, ref, onChange, ...props }: React.ComponentProps<"input">) {
+  const typed = useTypedValue<HTMLInputElement>(value, ref)
   return (
     <input
       type={type}
@@ -11,6 +13,12 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
         className
       )}
       {...props}
+      ref={typed.ref}
+      defaultValue={value ?? defaultValue}
+      onChange={(event) => {
+        onChange?.(event)
+        typed.onTyped()
+      }}
     />
   )
 }

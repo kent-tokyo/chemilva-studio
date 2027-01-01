@@ -53,5 +53,5 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), contentSecurityPolicy, serviceWorker],
   resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
   worker: { format: 'es' },
-  test: { include: ['tests/unit/**/*.test.ts'] },
+  test: { include: ['tests/unit/**/*.test.{ts,tsx}'] },
 });

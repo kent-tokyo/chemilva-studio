@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Field, FieldLabel } from '@/components/ui/field'
+import { NativeSelect } from '@/components/ui/native-select'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { createLabel, deleteLabel, saveLabel, saveTemplate } from '@/lib/db/labels'
@@ -260,7 +261,7 @@ function Editor({ data }: { data: LabelData }) {
           </ul>
           <label className="grid gap-1">
             <span className="font-medium">{t('labels.add')}</span>
-            <select
+            <NativeSelect
               className="border-input bg-background h-8 rounded-lg border px-2"
               value=""
               onChange={(e) => e.target.value && add(e.target.value as ElementKind)}
@@ -271,7 +272,7 @@ function Editor({ data }: { data: LabelData }) {
                   {t(`labels.kind_${k}`)}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
           <Field>
             <FieldLabel htmlFor="logo">{t('labels.logo')}</FieldLabel>
