@@ -76,7 +76,10 @@ export function LineEditor({
     now: initial,
     future: [],
   }))
-  const [pasted, setPasted] = useState('')
+  // The box holds its own text. A value set by React can replace rows that were just pasted, when
+  // another render is applied before React has seen the paste.
+  const box = useRef<HTMLTextAreaElement>(null)
+  const [hasPaste, setHasPaste] = useState(false)
   const [pasteErrors, setPasteErrors] = useState<{ row: number; error: PasteError }[]>([])
   const [failed, setFailed] = useState(false)
   const lastEdit = useRef('')
@@ -147,14 +150,15 @@ export function LineEditor({
   const paste = () => {
     const newest = new Map<string, string>()
     for (const r of materials.sort((a, b) => a.number - b.number)) newest.set(data.items.get(r.itemId)!.code, r.id)
-    const rows = parsePaste(pasted, basis, {
+    const rows = parsePaste(box.current!.value, basis, {
       substances: new Map([...data.substances.values()].map((s) => [s.cas, s.id])),
       materials: newest,
     })
     if (rows.length === 0) return
     setPasteErrors(rows.flatMap((r, i) => (r.error ? [{ row: i + 1, error: r.error }] : [])))
     change({ basis, lines: [...lines, ...rows.map((r) => r.line)] })
-    setPasted('')
+    box.current!.value = ''
+    setHasPaste(false)
   }
 
   const numberInput = (line: Line, label: string, value: string, set: (v: string) => Amount, field: string) => (
@@ -308,8 +312,8 @@ export function LineEditor({
       </Button>
       <Field className="max-w-3xl">
         <FieldLabel htmlFor={pasteId}>{t('formulation.paste')}</FieldLabel>
-        <Textarea id={pasteId} rows={3} value={pasted} onChange={(e) => setPasted(e.target.value)} />
-        <Button variant="outline" className="!w-fit" disabled={!pasted.trim()} onClick={paste}>
+        <Textarea ref={box} id={pasteId} rows={3} onInput={(e) => setHasPaste(!!e.currentTarget.value.trim())} />
+        <Button variant="outline" className="!w-fit" disabled={!hasPaste} onClick={paste}>
           {t('formulation.addPasted')}
         </Button>
       </Field>
