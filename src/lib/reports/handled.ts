@@ -1,7 +1,7 @@
 // The request for the engine's annual handled amount (PRTR). Quantities and formulations
 // go in as they are recorded; every calculation is the engine's.
 import { toCompositionInput, type CompositionInput, type ExpandableRevision } from '@/lib/composition/expansion'
-import type { Issued } from '@/lib/inventory/model'
+import type { Issued } from '@/lib/reports/model'
 
 export interface HandledInput {
   fiscal_year: number
