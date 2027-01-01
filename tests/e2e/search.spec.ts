@@ -44,7 +44,7 @@ test('search a substance, register it, reload, and open its regulations', async 
   const sheet = page.getByRole('dialog')
   await expect(sheet).toContainText('nite-jp-kakanho')
   await expect(sheet).toContainText('NITE')
-  await expect(sheet).toContainText('0.11.0')
+  await expect(sheet).toContainText('0.12.0')
   await page.keyboard.press('Escape')
 })
 
