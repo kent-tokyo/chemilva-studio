@@ -35,6 +35,7 @@ import { findComponents, findProductName, kindOf, type TextLine } from '@/lib/re
 import { rowError, type Row } from '@/lib/received/model'
 import { Adopt } from './Adopt'
 import { OriginalView } from './OriginalView'
+import { SourcePage } from './SourcePage'
 
 export function ReceivedPage() {
   const { t } = useTranslation()
@@ -134,9 +135,11 @@ function Detail({ doc, file, others }: { doc: ReceivedDoc; file: Attachment; oth
     newRow({ name, cas, min, max, location, ...(written && { written }), ...(basis && { basis }) })
   const taken = (f: (typeof found)[number]) =>
     rows.some((r) => r.location === f.location && r.cas === f.cas && (f.cas !== '' || r.name === f.name))
+  const area = focus === null ? undefined : doc.lines[focus]?.area
   const showLine = (index: number) => {
-    setTab('text')
     setFocus(index)
+    if (kind === 'pdf' && doc.lines[index]?.area) return setTab('source')
+    setTab('text')
     requestAnimationFrame(() => document.getElementById(`line-${index}`)?.scrollIntoView({ block: 'center' }))
   }
   const ignore = (index: number) => void updateReceived(workspace, doc.id, { ignored: [...ignored, index] }).catch(() => setFailed(true))
@@ -171,11 +174,17 @@ function Detail({ doc, file, others }: { doc: ReceivedDoc; file: Attachment; oth
           <TabsList>
             <TabsTrigger value="original">{t('received.original')}</TabsTrigger>
             <TabsTrigger value="text">{t('received.text')}</TabsTrigger>
+            {kind === 'pdf' && area && <TabsTrigger value="source">{t('received.source')}</TabsTrigger>}
           </TabsList>
           <TabsContent value="original">
             <OriginalView file={original} kind={viewable} />
           </TabsContent>
           <TabsContent value="text">{text}</TabsContent>
+          {kind === 'pdf' && area && (
+            <TabsContent value="source">
+              <SourcePage file={original} area={area} text={doc.lines[focus!]!.text} />
+            </TabsContent>
+          )}
         </Tabs>
       ) : (
         text

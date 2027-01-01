@@ -12,7 +12,7 @@ import { newId, type CustomMaster, type CustomRecord, type ItemLink, type Evalua
   type Report, type Work, type SubstanceReview, type Attachment, type Project, type StudioDb, type Substance } from '@/lib/db/db'
 
 export const BACKUP_FORMAT = 'chemilva-studio-backup'
-export const BACKUP_VERSION = 15
+export const BACKUP_VERSION = 16
 export const MAX_BACKUP_BYTES = 200 * 1024 * 1024
 
 export type BackupErrorCode =
@@ -211,6 +211,9 @@ const receivedSchema = z.strictObject({
       text: z.string().max(100_000),
       component: z
         .strictObject({ name: z.string(), cas: z.string(), min: z.string(), max: z.string() })
+        .optional(),
+      area: z
+        .strictObject({ page: z.number().int().min(1), box: z.tuple([z.number(), z.number(), z.number(), z.number()]) })
         .optional(),
     }),
   ),
@@ -567,14 +570,23 @@ const phraseSchema = z.strictObject({
   createdAt: stamp,
 })
 /** Adds saved phrases and components notified under a substitute name. */
+const recordsV15 = { ...recordsV13, phrases: z.array(phraseSchema) }
+const manifestV15 = { ...manifestV13, phrases: size }
 const backupV15 = z.strictObject({
   ...envelope,
+  formatVersion: z.literal(15),
+  records: z.strictObject(recordsV15),
+  manifest: z.strictObject(manifestV15),
+})
+/** Adds where a received line stands on its PDF page. */
+const backupV16 = z.strictObject({
+  ...envelope,
   formatVersion: z.literal(BACKUP_VERSION),
-  records: z.strictObject({ ...recordsV13, phrases: z.array(phraseSchema) }),
-  manifest: z.strictObject({ ...manifestV13, phrases: size }),
+  records: z.strictObject(recordsV15),
+  manifest: z.strictObject(manifestV15),
 })
 
-export type Backup = z.infer<typeof backupV15>
+export type Backup = z.infer<typeof backupV16>
 
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`
@@ -778,7 +790,7 @@ export async function exportBackup(db: StudioDb, appVersion: string): Promise<Ba
   return { ...body, integrity: { algorithm: 'SHA-256', digest: await digestOf(body) } }
 }
 
-type Parsed = z.infer<typeof backupV1> | z.infer<typeof backupV2> | z.infer<typeof backupV3> | z.infer<typeof backupV4> | z.infer<typeof backupV5> | z.infer<typeof backupV6> | z.infer<typeof backupV7> | z.infer<typeof backupV8> | z.infer<typeof backupV9> | z.infer<typeof backupV10> | z.infer<typeof backupV11> | z.infer<typeof backupV12> | z.infer<typeof backupV13> | z.infer<typeof backupV14> | Backup
+type Parsed = z.infer<typeof backupV1> | z.infer<typeof backupV2> | z.infer<typeof backupV3> | z.infer<typeof backupV4> | z.infer<typeof backupV5> | z.infer<typeof backupV6> | z.infer<typeof backupV7> | z.infer<typeof backupV8> | z.infer<typeof backupV9> | z.infer<typeof backupV10> | z.infer<typeof backupV11> | z.infer<typeof backupV12> | z.infer<typeof backupV13> | z.infer<typeof backupV14> | z.infer<typeof backupV15> | Backup
 
 /** Tables an older format did not have are empty. */
 function upgrade(parsed: Parsed): Backup {
@@ -915,7 +927,7 @@ export async function parseBackup(text: string): Promise<Backup> {
   if (!head.success) throw new BackupError('notBackup')
   if (head.data.formatVersion > BACKUP_VERSION) throw new BackupError('futureVersion')
 
-  const schemas = { 1: backupV1, 2: backupV2, 3: backupV3, 4: backupV4, 5: backupV5, 6: backupV6, 7: backupV7, 8: backupV8, 9: backupV9, 10: backupV10, 11: backupV11, 12: backupV12, 13: backupV13, 14: backupV14, 15: backupV15 } as const
+  const schemas = { 1: backupV1, 2: backupV2, 3: backupV3, 4: backupV4, 5: backupV5, 6: backupV6, 7: backupV7, 8: backupV8, 9: backupV9, 10: backupV10, 11: backupV11, 12: backupV12, 13: backupV13, 14: backupV14, 15: backupV15, 16: backupV16 } as const
   const parsed = schemas[head.data.formatVersion as keyof typeof schemas]?.safeParse(raw)
   if (!parsed?.success) throw new BackupError('invalid')
   const { integrity, ...body } = parsed.data
