@@ -255,7 +255,37 @@ export const handledSchema = z.object({
 })
 export type HandledReport = z.infer<typeof handledSchema>
 
+const sourceLineSchema = z.object({ index: z.number(), location: z.string(), text: z.string() })
+
+/** Result of `sds_extract_json`: the composition section, read line by line. */
+export const extractionSchema = z.object({
+  status: z.enum(['complete', 'needs_review', 'no_composition']),
+  components: z.array(
+    z.object({
+      name: z.string(),
+      cas: z.object({ state: z.enum(['stated', 'invalid', 'withheld', 'not_stated']), value: z.string().nullable() }),
+      concentration: z.object({
+        state: z.enum(['stated', 'balance', 'withheld', 'not_stated', 'ambiguous']),
+        bounds: z
+          .object({
+            min: z.string().nullable(),
+            max: z.string().nullable(),
+            unit: z.enum(['mass_percent', 'volume_percent', 'mole_percent', 'percent', 'ppm', 'unstated']),
+          })
+          .nullable(),
+        written: z.string(),
+      }),
+      sources: z.array(sourceLineSchema),
+      reasons: z.array(z.string()),
+    }),
+  ),
+  unread: z.array(sourceLineSchema),
+  reasons: z.array(z.string()),
+})
+export type Extraction = z.infer<typeof extractionSchema>
+
 export type EngineCall =
+  | { type: 'extract'; lines: { location: string; text: string }[] }
   | { type: 'hs'; direction: 'import' | 'export'; op: 'search' | 'lookup' | 'suggest'; value: string; asOf: string }
   | { type: 'handled'; input: HandledInput }
   | { type: 'statements'; codes: string[]; lang: 'ja' | 'en' }

@@ -15,13 +15,14 @@ import init, {
   RegulatoryRegistry,
   sds_assess_changes_json,
   sds_compare_json,
+  sds_extract_json,
   sds_from_mhlw_json,
   sds_roundtrip_json,
   sds_to_mhlw_json,
   sds_validate_detailed_json,
 } from '@kent-tokyo/chemilva'
 import wasmUrl from '@kent-tokyo/chemilva/chemilva_wasm_bg.wasm?url'
-import { classificationSchema, fromMhlwSchema, ghsLookupSchema, lookupSchema, mixtureReportSchema, assessmentSchema, expansionSchema, handledSchema, lawCodes, sdsDiffSchema, sdsReportSchema, toMhlwSchema, type EngineRequest, type EngineResponse } from './schema'
+import { classificationSchema, fromMhlwSchema, ghsLookupSchema, lookupSchema, mixtureReportSchema, assessmentSchema, expansionSchema, handledSchema, lawCodes, sdsDiffSchema, extractionSchema, sdsReportSchema, toMhlwSchema, type EngineRequest, type EngineResponse } from './schema'
 import { availableLaws, labelsFor, screenItems } from './screen'
 
 let ready: Promise<unknown> | undefined
@@ -41,6 +42,11 @@ function endpointLabels(endpoints: string[], lang: string): Record<string, strin
 
 function run(request: EngineRequest): { data: unknown; codes: string[] } {
   switch (request.type) {
+    case 'extract':
+      return {
+        data: answer(() => extractionSchema.parse(JSON.parse(sds_extract_json(JSON.stringify({ lines: request.lines }))))),
+        codes: [],
+      }
     case 'assess':
       return {
         data: answer(() =>

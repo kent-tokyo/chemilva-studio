@@ -214,6 +214,7 @@ const receivedSchema = z.strictObject({
         .optional(),
     }),
   ),
+  ignored: z.array(z.number().int().min(0)).optional(),
   rows: z.array(rowSchema),
   confirmedAt: stamp.nullable(),
   materialId: id.nullable(),
