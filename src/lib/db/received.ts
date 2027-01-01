@@ -80,7 +80,7 @@ export async function confirmRows(workspace: Workspace, id: string) {
 export async function updateReceived(
   workspace: Workspace,
   id: string,
-  patch: Partial<Pick<ReceivedDoc, 'reviewBy' | 'materialId'>>,
+  patch: Partial<Pick<ReceivedDoc, 'reviewBy' | 'materialId' | 'ignored'>>,
 ) {
   await tracked(() => databases[workspace].received.update(id, patch))
 }

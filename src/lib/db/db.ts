@@ -313,6 +313,8 @@ export interface ReceivedDoc {
   attachmentId: string
   /** Text read from the original, with its place. */
   lines: TextLine[]
+  /** Positions in `lines` a person marked as not holding a component. */
+  ignored?: number[]
   /** Rows a person confirmed. */
   rows: Row[]
   confirmedAt: string | null

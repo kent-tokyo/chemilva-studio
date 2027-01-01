@@ -37,7 +37,7 @@ const DASH = /^\s*(?:-|–|—|−|~|〜|to|から)\s*$/i
 const BESIDE = /^\s*(?:[,、]|かつ|and)?\s*$/i
 
 /** An exact decimal shift, so that ppm becomes percent without floating point. */
-function percent(value: string, unit: Term['unit']): string {
+export function percent(value: string, unit: Term['unit']): string {
   const [whole, fraction = ''] = value.split('.')
   const digits = unit === 'ppm' ? whole!.padStart(5, '0') : whole!
   const cut = unit === 'ppm' ? digits.length - 4 : digits.length

@@ -2,6 +2,7 @@
 // anywhere, and nothing found here counts until a person takes it over.
 import { unzipSync, strFromU8 } from 'fflate'
 import { readAmount } from './amount'
+import type { Row } from './model'
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024
 export const MAX_EXPANDED_BYTES = 50 * 1024 * 1024
@@ -35,6 +36,11 @@ export interface FoundComponent {
   written: string
   /** A person has to decide the amount. */
   unsure: boolean
+  basis?: Row['basis']
+  /** Engine reason codes a person should see. */
+  reasons?: string[]
+  /** Position of the source line in the text. */
+  line?: number
 }
 
 export type FileKind = 'pdf' | 'docx' | 'xlsx' | 'json'

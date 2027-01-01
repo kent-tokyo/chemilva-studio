@@ -5,6 +5,7 @@ import type { Query } from './cas'
 import type {
   Classification, HandledReport,
   EngineCall,
+  Extraction,
   GhsLookup,
   MixtureReport,
   SdsReport,
@@ -123,6 +124,10 @@ export async function expand(input: CompositionInput) {
 export async function screen(items: ScreenItem[], laws: string[], asOf: string, own?: OwnLists) {
   const { data, labels } = await call({ type: 'screen', items, laws, asOf, own })
   return { outcomes: data as ScreenOutcome[], labels }
+}
+
+export async function extractSds(lines: { location: string; text: string }[]) {
+  return (await call({ type: 'extract', lines })).data as Answer<Extraction>
 }
 
 export async function sdsValidate(json: string) {

@@ -1,7 +1,7 @@
 import { OCR_MARK } from '@/lib/received/ocr'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, Download, Plus, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useStudio } from '@/app/context'
@@ -28,7 +28,10 @@ import { useWide } from '@/hooks/use-wide'
 import { bases } from '@/lib/composition/model'
 import { databases, type Attachment, type ReceivedDoc } from '@/lib/db/db'
 import { confirmRows, deleteReceived, saveRows, updateReceived } from '@/lib/db/received'
-import { findComponents, findProductName, kindOf } from '@/lib/received/extract'
+import { extractSds } from '@/lib/engine/client'
+import type { Extraction } from '@/lib/engine/schema'
+import { candidates } from '@/lib/received/composition'
+import { findComponents, findProductName, kindOf, type TextLine } from '@/lib/received/extract'
 import { rowError, type Row } from '@/lib/received/model'
 import { Adopt } from './Adopt'
 import { OriginalView } from './OriginalView'
@@ -68,6 +71,26 @@ function download(file: Attachment) {
   URL.revokeObjectURL(url)
 }
 
+/** The engine's reading of the text: undefined while it runs, 'none' if it failed or
+ * the file already held structured values. */
+function useReading(lines: TextLine[]): Extraction | 'none' | undefined {
+  const structured = lines.some((l) => l.component)
+  const [reading, setReading] = useState<Extraction | 'none'>()
+  useEffect(() => {
+    let current = true
+    if (structured || lines.length === 0) return
+    extractSds(lines.map(({ location, text }) => ({ location, text }))).then(
+      (answer) => current && setReading(answer.ok ? answer.value : 'none'),
+      () => current && setReading('none'),
+    )
+    return () => {
+      current = false
+    }
+  }, [lines, structured])
+  if (lines.length === 0) return { status: 'no_composition', components: [], unread: [], reasons: [] }
+  return structured ? { status: 'no_composition', components: [], unread: [], reasons: [] } : reading
+}
+
 function Detail({ doc, file, others }: { doc: ReceivedDoc; file: Attachment; others: ReceivedDoc[] }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -79,7 +102,15 @@ function Detail({ doc, file, others }: { doc: ReceivedDoc; file: Attachment; oth
   const [original] = useState(file)
   const kind = kindOf(file.name)
   const viewable = kind === 'pdf' || kind === 'docx' ? kind : null
-  const found = findComponents(doc.lines)
+  const reading = useReading(doc.lines)
+  // Without a composition section the engine has nothing to say, and lines with a CAS
+  // number are offered instead.
+  const extraction = reading && reading !== 'none' && reading.status !== 'no_composition' ? reading : null
+  const found = reading === undefined ? [] : extraction ? candidates(extraction) : findComponents(doc.lines)
+  const ignored = new Set(doc.ignored)
+  const unread = extraction?.unread.filter((l) => !ignored.has(l.index)) ?? []
+  const [tab, setTab] = useState('original')
+  const [focus, setFocus] = useState<number | null>(null)
   const named = findProductName(doc.lines)
   const invalid = rows.some((r) => rowError(r))
 
@@ -99,9 +130,16 @@ function Detail({ doc, file, others }: { doc: ReceivedDoc; file: Attachment; oth
     location: '',
     ...values,
   })
-  const takenRow = ({ name, cas, min, max, location, written }: (typeof found)[number]) =>
-    newRow({ name, cas, min, max, location, ...(written && { written }) })
-  const taken = (f: (typeof found)[number]) => rows.some((r) => r.location === f.location && r.cas === f.cas)
+  const takenRow = ({ name, cas, min, max, location, written, basis }: (typeof found)[number]) =>
+    newRow({ name, cas, min, max, location, ...(written && { written }), ...(basis && { basis }) })
+  const taken = (f: (typeof found)[number]) =>
+    rows.some((r) => r.location === f.location && r.cas === f.cas && (f.cas !== '' || r.name === f.name))
+  const showLine = (index: number) => {
+    setTab('text')
+    setFocus(index)
+    requestAnimationFrame(() => document.getElementById(`line-${index}`)?.scrollIntoView({ block: 'center' }))
+  }
+  const ignore = (index: number) => void updateReceived(workspace, doc.id, { ignored: [...ignored, index] }).catch(() => setFailed(true))
 
   const text = (
     <div className="max-h-[65vh] overflow-auto rounded-lg border">
@@ -111,7 +149,7 @@ function Detail({ doc, file, others }: { doc: ReceivedDoc; file: Attachment; oth
         <Table>
           <TableBody>
             {doc.lines.map((line, i) => (
-              <TableRow key={i}>
+              <TableRow key={i} id={`line-${i}`} className={focus === i ? 'bg-accent' : undefined} aria-current={focus === i || undefined}>
                 <TableCell className="text-muted-foreground align-top text-xs">{line.location}</TableCell>
                 <TableCell className="break-all whitespace-pre-wrap">{line.text}</TableCell>
               </TableRow>
@@ -129,7 +167,7 @@ function Detail({ doc, file, others }: { doc: ReceivedDoc; file: Attachment; oth
         {t('received.download')}
       </Button>
       {viewable ? (
-        <Tabs defaultValue="original" className="min-w-0">
+        <Tabs value={tab} onValueChange={setTab} className="min-w-0">
           <TabsList>
             <TabsTrigger value="original">{t('received.original')}</TabsTrigger>
             <TabsTrigger value="text">{t('received.text')}</TabsTrigger>
@@ -150,14 +188,37 @@ function Detail({ doc, file, others }: { doc: ReceivedDoc; file: Attachment; oth
       <section className="grid gap-2" aria-label={t('received.candidates')}>
         <h2 className="text-base font-semibold">{t('received.candidates')}</h2>
         <p className="text-muted-foreground">{t('received.candidatesHelp')}</p>
-        {found.length === 0 && <p>{t('received.noCandidates')}</p>}
+        {reading === undefined && <p>{t('common.loading')}</p>}
+        {reading === 'none' && <p className="text-muted-foreground">{t('received.engineFailed')}</p>}
+        {reading && reading !== 'none' && reading.status === 'no_composition' && found.length > 0 && (
+          <p className="text-muted-foreground">{t('received.noSection')}</p>
+        )}
+        {extraction && unread.length > 0 && (
+          <Alert>
+            <AlertDescription>{t('received.unread', { number: unread.length })}</AlertDescription>
+          </Alert>
+        )}
+        {reading !== undefined && found.length === 0 && <p>{t('received.noCandidates')}</p>}
         <ul className="grid gap-1">
           {found.map((f, i) => (
             <li key={i} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-2">
               <span className="break-all">
-                <span className="text-muted-foreground">{f.location}</span> {f.name} · {f.cas}
+                {f.line === undefined ? (
+                  <span className="text-muted-foreground">{f.location}</span>
+                ) : (
+                  <button type="button" className="text-muted-foreground underline" onClick={() => showLine(f.line!)}>
+                    {f.location}
+                  </button>
+                )}{' '}
+                {f.name}
+                {f.cas && ` · ${f.cas}`}
                 {f.min && ` · ${f.min === f.max ? f.min : `${f.min}–${f.max}`} %`}
                 {f.written && <span className="text-muted-foreground"> · {t('received.written', { text: f.written })}</span>}
+                {f.reasons?.map((r) => (
+                  <span key={r} className="text-muted-foreground block">
+                    {t(`received.reason_${r}`, { defaultValue: r })}
+                  </span>
+                ))}
                 {f.unsure && <span className="text-destructive block">{t(f.location.endsWith(OCR_MARK) ? 'received.ocrCheck' : 'received.unsure')}</span>}
               </span>
               <Button size="sm" variant="outline" disabled={taken(f)} onClick={() => write([...rows, takenRow(f)])}>
@@ -176,6 +237,27 @@ function Detail({ doc, file, others }: { doc: ReceivedDoc; file: Attachment; oth
           </Button>
         )}
       </section>
+
+      {unread.length > 0 && (
+        <section className="grid gap-2" aria-label={t('received.unreadTitle')}>
+          <h2 className="text-base font-semibold">{t('received.unreadTitle')}</h2>
+          <ul className="grid gap-1">
+            {unread.map((line) => (
+              <li key={line.index} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-2">
+                <span className="break-all whitespace-pre-wrap">
+                  <button type="button" className="text-muted-foreground underline" onClick={() => showLine(line.index)}>
+                    {line.location}
+                  </button>{' '}
+                  {line.text}
+                </span>
+                <Button size="sm" variant="outline" onClick={() => ignore(line.index)}>
+                  {t('received.notComponent')}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="grid gap-2" aria-label={t('received.rows')}>
         <div className="flex flex-wrap items-center gap-2">

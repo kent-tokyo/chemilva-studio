@@ -170,3 +170,23 @@ function imagePdf(jpeg: Buffer, width: number, height: number): Buffer {
   const table = offsets.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')
   return Buffer.concat([file, Buffer.from(`xref\n0 6\n0000000000 65535 f \n${table}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`)])
 }
+
+test('lines of the composition section that are not read are shown until a person settles them', async ({ page }, info) => {
+  await setUp(page)
+  const original = docx(['Product name: Cleaner', '3. Composition/information on ingredients'], [
+    ['Chemical name', 'CAS No.', 'Content (wt%)'],
+    ['Toluene', '108-88-3', '10-20'],
+    ['Ethanol', 'Trade secret', 'Balance'],
+    ['see the supplier for details'],
+  ])
+  await upload(page, 'section.docx', original, 'S-9', '2026-01-10')
+  await expect(page.getByText('Lines of the composition section not read: 1.', { exact: false })).toBeVisible()
+  await expect(page.getByText('Stated as the balance; not calculated.')).toBeVisible()
+  await expect(page.getByText('CAS number withheld by the supplier.')).toBeVisible()
+  await page.screenshot({ path: info.outputPath('unread.png'), fullPage: true })
+  await page.getByRole('region', { name: 'Lines not read' }).getByRole('button', { name: 'Not a component' }).click()
+  await expect(page.getByRole('region', { name: 'Lines not read' })).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByText('Stated as the balance; not calculated.')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Lines not read' })).toHaveCount(0)
+})
