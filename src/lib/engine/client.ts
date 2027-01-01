@@ -1,8 +1,9 @@
 import engine from '@kent-tokyo/chemilva/package.json'
 import type { CompositionInput } from '@/lib/composition/expansion'
+import type { HandledInput } from '@/lib/reports/handled'
 import type { Query } from './cas'
 import type {
-  Classification,
+  Classification, HandledReport,
   EngineCall,
   GhsLookup,
   MixtureReport,
@@ -91,6 +92,10 @@ export async function classify(mixture: unknown, ruleBook: 'jis' | 'clp') {
 
 export async function statements(codes: string[], lang: 'ja' | 'en') {
   return (await call({ type: 'statements', codes, lang })).data as { code: string; text: string | null }[]
+}
+
+export async function handledAmounts(input: HandledInput) {
+  return (await call({ type: 'handled', input })).data as Answer<HandledReport>
 }
 
 export async function evaluateMixture(mixture: unknown, asOf: string) {

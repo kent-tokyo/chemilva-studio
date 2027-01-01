@@ -31,7 +31,9 @@ import {
   type PrtrField,
   type PrtrRow,
 } from '@/lib/reports/model'
+import { toHandledInput } from '@/lib/reports/handled'
 import { useReports } from './ContentsPage'
+import { Handled } from './Handled'
 import { casIn, Grid, versionName } from './shared'
 import { useTotals } from './useTotals'
 
@@ -93,6 +95,10 @@ function Record({ record, data, stock }: { record: PrtrRecord; data: Formulation
     return outcome && (!outcome.ok || outcome.expansion.unknown) ? [id] : []
   })
   const doubled = doubleCounts(revisionIds, data.revisions)
+  const casOf = new Map([...data.substances.values()].map((s) => [s.id, s.cas]))
+  // A version whose totals the engine refuses would refuse the whole year, so it is left out and named.
+  const usable = issued.filter((i) => totals?.get(i.revisionId)?.ok)
+  const refused = revisionIds.filter((id) => totals && !totals.get(id)?.ok)
 
   const issueRows = issued.map((row) => ({
     name: versionName(data, row.revisionId),
@@ -186,6 +192,27 @@ function Record({ record, data, stock }: { record: PrtrRecord; data: Formulation
               ))}
             </ul>
           </>
+        )}
+      </section>
+      <section className="grid min-w-0 gap-2">
+        <h2 className="text-base font-semibold">{t('reports.handledHeading')}</h2>
+        <p>{t('reports.handledScope')}</p>
+        {refused.length > 0 && (
+          <Alert variant="destructive">
+            <AlertDescription>{t('reports.leftOut', { names: refused.map((id) => versionName(data, id)).join(', ') })}</AlertDescription>
+          </Alert>
+        )}
+        {!totals ? (
+          <p>{t('common.loading')}</p>
+        ) : usable.length === 0 ? (
+          <p className="text-muted-foreground">{t('reports.noIssues')}</p>
+        ) : (
+          <Handled
+            input={toHandledInput(record.year, usable, data.revisions, casOf)}
+            site={record.site}
+            nameOf={(c) => nameOf.get(c) ?? ''}
+            versionOf={(id) => versionName(data, id)}
+          />
         )}
       </section>
       <section className="grid min-w-0 gap-3">

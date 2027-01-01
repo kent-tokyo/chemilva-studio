@@ -46,6 +46,8 @@ async function importList(page: Page, customer: string, csv: string) {
 }
 
 test('a list change is traced to products, and customer rules stay apart', async ({ page }, info) => {
+  // The fixture's new entry applies from 2027-01-01, so the day is held before it.
+  await page.clock.setFixedTime(new Date('2026-12-30T03:00:00Z'))
   await page.goto('/products')
   await page.getByRole('button', { name: 'New project' }).click()
   await page.getByRole('dialog').getByRole('textbox').fill('Impact')

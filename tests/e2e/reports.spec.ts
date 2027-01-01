@@ -87,6 +87,10 @@ test('a content survey keeps hidden materials inside, and a PRTR record traces b
   const issued = page.getByRole('table', { name: 'Issued from this site' })
   await expect(issued).toContainText('30 kg')
   await expect(issued).not.toContainText('2026-03-31')
+  // The material is only 40 % known, so the engine gives a lower limit and no upper one.
+  const handled = page.getByRole('table', { name: 'Handled amount from issues' })
+  await expect(handled).toContainText('At least 21 kg')
+  await expect(handled).toContainText('Part of the composition is unknown')
   const toluene = page.getByRole('form', { name: /108-88-3/ })
   await expect(toluene).toContainText('30 kg × 70 %')
   await toluene.getByLabel('Handled amount (kg)').fill('21')

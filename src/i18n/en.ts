@@ -724,7 +724,7 @@ export const en = {
     },
     history: 'History of measures',
   },
-  reports: {
+  reports: { handledHeading: 'Handled amount from issues', handledScope: 'Calculated by the engine from what was issued at this site in the year and the formulations. It is not the whole statutory handled amount (manufacture and other use are not counted). Enter the figures you adopt below.', handledFailed: 'The amounts could not be calculated.', leftOut: 'Left out, because their composition could not be totalled: {{names}}', designation: 'PRTR number and name', handledIssued: 'Handled amount (issued)', threshold: 'Counted from', notCalculated: 'Not calculated', atLeast: 'At least {{value}} kg', notListed: 'Not on the PRTR list: {{list}}', noListed: 'No listed substance was found in what was issued.', handledCsv: 'Download the calculation (CSV)', handledCode: { assessed: 'Calculated', needs_information: 'More information needed', not_reportable: 'Not counted (Class II)', class_i: 'Class I', specified_class_i: 'Specified Class I', class_ii: 'Class II', conversion_missing: 'No conversion factor to the element or anhydrous form', condition_unconfirmed: 'The legal condition has to be checked', basis_not_mass: 'The composition is not by mass', threshold_undecided: 'The content range straddles the threshold', unknown_composition: 'Part of the composition is unknown, so there is no upper limit', density_missing: 'A volume was issued and no density is held', outside_snapshot_period: 'The bundled list does not cover the whole year', issued_quantity_is_not_the_whole_statutory_handled_amount: 'The issued quantity is not the whole statutory handled amount.', excluded_products_not_evaluated: 'Products the law excludes are not evaluated.', reporting_obligation_not_evaluated: 'Whether a report is due is not evaluated.', },
     survey: 'Content survey', newSurvey: 'New survey', noSurveys: 'No surveys yet.', notFound: 'This record is not in the current project.',
     surveyScope: 'A general table for answering customers. It is not chemSHERPA or any other official format.',
     surveyTitle: 'Survey name', customer: 'Customer', dueOn: 'Answer due', versions: 'Product versions asked about', needIssued: 'Issue a product version first.',
@@ -739,7 +739,7 @@ export const en = {
     noSupplier: 'No supplier', ownRows: 'Rows of the product itself', evidence: 'Original documents', noEvidence: 'No received documents are linked to these materials.',
     outside: 'Customer file', outsideHelp: 'Only the columns ticked above are written. Check the preview before sending. Each file made is kept.',
     noColumns: 'Tick at least one column.', issue: 'Make the customer file (CSV)', issuedFiles: 'Files made',
-    prtrScope: 'A working table for checking. Studio does not calculate release or handled amounts, decide whether a report is due, or submit anything.',
+    prtrScope: 'A working table for checking. Studio does not estimate releases, decide whether a report is due, or submit anything.',
     newPrtr: 'Open a site and year', year: 'Fiscal year', yearHelp: 'April to March', fy: 'fiscal year {{year}}', open: 'Open', needSite: 'Register a storage location with a site first.',
     prtrNeeds: 'Choose a site and enter a four-digit year.', noPrtr: 'No records yet.',
     doubled: '{{outer}} contains {{inner}}, and both were issued. Entering both amounts counts it twice.',

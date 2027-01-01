@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { CompositionInput } from '@/lib/composition/expansion'
+import type { HandledInput } from '@/lib/reports/handled'
 import { bases } from '@/lib/composition/model'
 import type { Query } from './cas'
 
@@ -227,8 +228,28 @@ export const expansionSchema = z.object({
 })
 export type Expansion = z.infer<typeof expansionSchema>
 
+export const handledSchema = z.object({
+  fiscal_year: z.number(),
+  reasons: z.array(z.string()),
+  substances: z.array(
+    z.object({
+      cas: z.string(),
+      designation: z.object({ ordinance_number: z.string(), category: z.string(), legal_name: z.string() }),
+      status: z.string(),
+      reasons: z.array(z.string()),
+      handled_kg: z.object({ min: z.string(), max: z.string().nullable() }).nullable(),
+      threshold_percent: z.string(),
+    }),
+  ),
+  unknown_items: z.array(z.string()),
+  not_in_source_list: z.array(z.string()),
+  limitations: z.array(z.string()),
+})
+export type HandledReport = z.infer<typeof handledSchema>
+
 export type EngineCall =
   | { type: 'hs'; direction: 'import' | 'export'; op: 'search' | 'lookup' | 'suggest'; value: string; asOf: string }
+  | { type: 'handled'; input: HandledInput }
   | { type: 'statements'; codes: string[]; lang: 'ja' | 'en' }
   | { type: 'us49'; request: string }
   | { type: 'us49Sds'; document: string }

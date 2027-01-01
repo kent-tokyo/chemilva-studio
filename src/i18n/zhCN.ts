@@ -726,7 +726,7 @@ export const zhCN: Dictionary = {
     },
     history: '措施历史',
   },
-  reports: {
+  reports: { handledHeading: '按出库计算的处理量', handledScope: '由引擎根据本事业所该年度的出库量和配方计算。不含制造及其他使用，因此不是法定处理量的全部。请在下方填写采用的数值。', handledFailed: '无法计算处理量。', leftOut: '因无法汇总配方而排除的版本：{{names}}', designation: '政令编号和名称', handledIssued: '处理量（出库部分）', threshold: '计入的含量', notCalculated: '无法计算', atLeast: '至少 {{value}} kg', notListed: '不在 PRTR 清单中的物质：{{list}}', noListed: '出库部分中没有清单物质。', handledCsv: '下载计算结果（CSV）', handledCode: { assessed: '已计算', needs_information: '信息不足', not_reportable: '不计入（第二种）', class_i: '第一种', specified_class_i: '特定第一种', class_ii: '第二种', conversion_missing: '缺少换算为元素或无水物的系数', condition_unconfirmed: '需要确认法规条件', basis_not_mass: '配方不是按质量计', threshold_undecided: '含量范围跨越计入界限', unknown_composition: '部分成分未知，因此没有上限', density_missing: '按体积出库且没有密度', outside_snapshot_period: '内置清单未覆盖整个年度', issued_quantity_is_not_the_whole_statutory_handled_amount: '出库量并非法定处理量的全部。', excluded_products_not_evaluated: '未判断法规排除的产品。', reporting_obligation_not_evaluated: '未判断是否需要申报。', },
     survey: '成分调查', newSurvey: '新建调查', noSurveys: '暂无调查。', notFound: '当前项目中没有此记录。',
     surveyScope: '用于答复客户的通用表格，并非 chemSHERPA 等官方格式。',
     surveyTitle: '调查名称', customer: '客户', dueOn: '答复期限', versions: '调查对象的产品版本', needIssued: '请先发布产品版本。',
@@ -741,7 +741,7 @@ export const zhCN: Dictionary = {
     noSupplier: '无供应商', ownRows: '产品自身的行', evidence: '原始文件', noEvidence: '这些原料没有关联的收到文件。',
     outside: '客户文件', outsideHelp: '只写出上面勾选的列。发送前请检查预览。生成的文件会保留。',
     noColumns: '请至少勾选一列。', issue: '生成客户文件（CSV）', issuedFiles: '已生成的文件',
-    prtrScope: '仅为核对用的工作表。Studio 不计算排放量或处理量，不判断是否需要申报，也不提交任何内容。',
+    prtrScope: '供核对用的工作表。Studio 不估算排放量、不判断是否需要申报，也不提交任何内容。',
     newPrtr: '打开事业所与年度', year: '财年', yearHelp: '4月至次年3月', fy: '{{year}}财年', open: '打开', needSite: '请先登记带事业所的存放位置。',
     prtrNeeds: '请选择事业所并输入四位年份。', noPrtr: '暂无记录。',
     doubled: '{{outer}} 包含 {{inner}}，且两者都有出库。同时录入两者的量会重复计算。',
