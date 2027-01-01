@@ -41,6 +41,9 @@ export function SourcePage({ file, area, text }: { file: Attachment; area: Area;
   }, [drawn, area])
 
   const [left, top, right, bottom] = area.box
+  // Room around the letters, so that the border does not run through them.
+  const above = (bottom - top) * 0.05
+  const below = (bottom - top) * 0.3
   const percent = (v: number) => `${v * 100}%`
   if (failed) {
     return (
@@ -60,8 +63,8 @@ export function SourcePage({ file, area, text }: { file: Attachment; area: Area;
             <div
               ref={mark}
               data-testid="source-mark"
-              className="border-primary bg-primary/20 pointer-events-none absolute border-2"
-              style={{ left: percent(left), top: percent(top), width: percent(right - left), height: percent(bottom - top) }}
+              className="border-primary bg-primary/10 pointer-events-none absolute -mx-1 box-content border px-1"
+              style={{ left: percent(left), top: percent(top - above), width: percent(right - left), height: percent(bottom - top + above + below) }}
             />
           )}
         </div>
