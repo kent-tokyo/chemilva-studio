@@ -7,13 +7,25 @@ import {
   screeningSchema,
   type LabelMap,
   type LawResult,
+  type OwnLists,
   type ScreenItem,
   type ScreenOutcome,
 } from './schema'
 
 let registry: RegulatoryRegistry | undefined
+// Building a registry parses the whole list, so the last one is kept.
+let imported: { json: string; registry: RegulatoryRegistry } | undefined
 
-function screenLaw(query: Query, law: string, asOf: string): LawResult {
+function importedRegistry(json: string) {
+  if (imported?.json !== json) {
+    imported?.registry.free()
+    imported = undefined
+    imported = { json, registry: new RegulatoryRegistry(json) }
+  }
+  return imported.registry
+}
+
+function screenLaw(query: Query, law: string, asOf: string, own?: OwnLists): LawResult {
   // The PRTR/SDS list is served by the lookup function, not by the registry.
   if (law === 'jp_prtr') {
     const r = lookupSchema.parse(JSON.parse(regulatory_lookup_json(JSON.stringify(query), 'JP', asOf)))
@@ -32,8 +44,8 @@ function screenLaw(query: Query, law: string, asOf: string): LawResult {
       sources: r.sources,
     }
   }
-  registry ??= new RegulatoryRegistry()
-  const r = screeningSchema.parse(JSON.parse(registry.screen(JSON.stringify(query), law, asOf)))
+  const source = own?.laws.includes(law) ? importedRegistry(own.json) : (registry ??= new RegulatoryRegistry())
+  const r = screeningSchema.parse(JSON.parse(source.screen(JSON.stringify(query), law, asOf)))
   return {
     law,
     status: r.status,
@@ -56,10 +68,10 @@ function screenLaw(query: Query, law: string, asOf: string): LawResult {
   }
 }
 
-export function screenItems(items: ScreenItem[], laws: string[], asOf: string): ScreenOutcome[] {
+export function screenItems(items: ScreenItem[], laws: string[], asOf: string, own?: OwnLists): ScreenOutcome[] {
   return items.map(({ key, query }) => {
     try {
-      return { key, ok: true, results: laws.map((law) => screenLaw(query, law, asOf)) }
+      return { key, ok: true, results: laws.map((law) => screenLaw(query, law, asOf, own)) }
     } catch (error) {
       const message = String(error)
       return { key, ok: false, error: /invalid CAS/i.test(message) ? 'invalid' : 'failed', message }

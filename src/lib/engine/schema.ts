@@ -95,8 +95,16 @@ export const lawCodes = [
   'eu_clp',
   'us_tsca',
   'cn_iecsc',
+  'cn_hazchem',
   'kr_kreach',
 ] as const
+
+/** Editions the user imported, for laws the engine bundles no list for. */
+export interface OwnLists {
+  /** A registry snapshot array, as text. */
+  json: string
+  laws: string[]
+}
 
 export interface ScreenItem {
   key: string
@@ -265,7 +273,7 @@ export type EngineCall =
   | { type: 'ghsCheck'; datasets: string }
   | { type: 'ghsLookup'; datasets: string; cas: string[]; jurisdiction: string; asOf: string }
   | { type: 'expand'; input: CompositionInput }
-  | { type: 'screen'; items: ScreenItem[]; laws: string[]; asOf: string }
+  | { type: 'screen'; items: ScreenItem[]; laws: string[]; asOf: string; own?: OwnLists }
 
 export type EngineRequest = EngineCall & { id: number }
 

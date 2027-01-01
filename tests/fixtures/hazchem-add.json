@@ -1,0 +1,45 @@
+[
+ {
+  "schema_version": 2,
+  "id": "synthetic-hz-add",
+  "law": "cn_hazchem",
+  "coverage": {
+   "from": "2026-01-01",
+   "until": null
+  },
+  "coverage_basis": "verified_edition",
+  "source": {
+   "publisher": "架空の発行元（試験用）",
+   "title": "Synthetic hazardous list synthetic-hz-add",
+   "url": "https://example.invalid/synthetic-fixture",
+   "download_url": "https://example.invalid/synthetic-fixture",
+   "terms_url": "https://example.invalid/synthetic-fixture",
+   "retrieved_on": "2026-12-29",
+   "sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+   "attribution": "Synthetic test data",
+   "transformation": "Synthetic test data; never a production catalog"
+  },
+  "entries": [
+   {
+    "id": "synthetic-hz-add-e",
+    "names": [
+     "架空危険化学品B"
+    ],
+    "cas_numbers": [
+     "67-64-1"
+    ],
+    "legal_name": "架空危険化学品B",
+    "designation": "hazardous_chemical",
+    "codes": {},
+    "notes": "架空の試験データ",
+    "scope": "named_substance",
+    "effective": {
+     "from": "2026-01-01",
+     "until": null
+    },
+    "announced_on": null,
+    "source_locator": "synthetic fixture"
+   }
+  ]
+ }
+]

@@ -21,7 +21,7 @@ import init, {
   sds_validate_detailed_json,
 } from '@kent-tokyo/chemilva'
 import wasmUrl from '@kent-tokyo/chemilva/chemilva_wasm_bg.wasm?url'
-import { classificationSchema, fromMhlwSchema, ghsLookupSchema, lookupSchema, mixtureReportSchema, assessmentSchema, expansionSchema, handledSchema, sdsDiffSchema, sdsReportSchema, toMhlwSchema, type EngineRequest, type EngineResponse } from './schema'
+import { classificationSchema, fromMhlwSchema, ghsLookupSchema, lookupSchema, mixtureReportSchema, assessmentSchema, expansionSchema, handledSchema, lawCodes, sdsDiffSchema, sdsReportSchema, toMhlwSchema, type EngineRequest, type EngineResponse } from './schema'
 import { availableLaws, labelsFor, screenItems } from './screen'
 
 let ready: Promise<unknown> | undefined
@@ -93,7 +93,8 @@ function run(request: EngineRequest): { data: unknown; codes: string[] } {
       return { data: answer(() => fromMhlwSchema.parse(JSON.parse(sds_from_mhlw_json(request.json)))), codes: [] }
     case 'laws': {
       const laws = availableLaws()
-      return { data: laws, codes: laws }
+      // Imported lists may add any law, so every code is labelled.
+      return { data: laws, codes: [...lawCodes] }
     }
     case 'classify': {
       const data = answer(() => {
@@ -149,7 +150,7 @@ function run(request: EngineRequest): { data: unknown; codes: string[] } {
       return { data: result, codes: [result.status, ...result.reasons] }
     }
     case 'screen': {
-      const outcomes = screenItems(request.items, request.laws, request.asOf)
+      const outcomes = screenItems(request.items, request.laws, request.asOf, request.own)
       const codes = outcomes.flatMap((o) =>
         o.ok
           ? o.results.flatMap((r) => [r.law, r.status, ...r.reasons, ...r.matches.map((m) => m.designation)])

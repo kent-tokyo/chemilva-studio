@@ -18,7 +18,7 @@ import { useLabel, useLaws } from '@/features/regulations/useLaws'
 import { today } from '@/features/regulations/useSearch'
 import { categoryOf } from '@/lib/engine/category'
 import { engineVersion, screen } from '@/lib/engine/client'
-import type { LabelMap, ScreenOutcome } from '@/lib/engine/schema'
+import type { OwnLists, LabelMap, ScreenOutcome } from '@/lib/engine/schema'
 import { buildRows, Cancelled, guessMapping, runBatch, uniqueItems, columnLetter, type BatchRow, type Mapping } from '@/lib/io/batch'
 import { toCsv } from '@/lib/io/csv'
 import { download } from '@/lib/io/download'
@@ -29,6 +29,8 @@ interface Run {
   headers: string[]
   rows: BatchRow[]
   laws: string[]
+  /** The imported lists as they were when the run started. */
+  own?: OwnLists
   asOf: string
   outcomes: Map<string, ScreenOutcome>
   labels: LabelMap
@@ -38,7 +40,7 @@ const rowId = (row: ResultRow) => String(row.line)
 
 export function ImportsPage() {
   const { t } = useTranslation()
-  const { status, laws, labels, retry } = useLaws()
+  const { status, laws, own, labels, retry } = useLaws()
   const [sheets, setSheets] = useState<TableSheet[]>([])
   const [sheetIndex, setSheetIndex] = useState(0)
   const [mapping, setMapping] = useState<Mapping>({ header: true, cas: 0, name: null })
@@ -95,7 +97,7 @@ export function ImportsPage() {
     controller.current?.abort()
     controller.current = current
     setCancelled(false)
-    const question = previous ?? { headers: table.headers, rows: table.rows, laws: selected, asOf }
+    const question = previous ?? { headers: table.headers, rows: table.rows, laws: selected, own, asOf }
     // A retry asks again only for the inputs that failed.
     const wanted = uniqueItems(question.rows).filter((item) => {
       const outcome = previous?.outcomes.get(item.key)
@@ -104,7 +106,7 @@ export function ImportsPage() {
     setRun(null)
     setProgress({ done: 0, total: wanted.length })
     try {
-      const answer = await runBatch(wanted, question.laws, question.asOf, screen, {
+      const answer = await runBatch(wanted, question.laws, question.asOf, (items, laws, asOf) => screen(items, laws, asOf, question.own), {
         signal: current.signal,
         onProgress: (done, total) => setProgress({ done, total }),
       })

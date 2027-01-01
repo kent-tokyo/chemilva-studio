@@ -34,7 +34,7 @@ export function RegulationsPage() {
   // The substance arrives in the navigation state, never in the URL.
   const initial = (useLocation().state as { substance?: string } | null)?.substance ?? ''
   const form = useForm({ resolver: zodResolver(schema), defaultValues: { substance: initial, asOf: today() } })
-  const { status, laws, labels, retry } = useLaws()
+  const { status, laws, own, labels, retry } = useLaws()
   const label = useLabel(labels)
   const [excluded, setExcluded] = useState<string[]>([])
   const [submitted, setSubmitted] = useState(false)
@@ -49,7 +49,7 @@ export function RegulationsPage() {
 
   const submit = form.handleSubmit(async ({ substance, asOf }) => {
     setSubmitted(true)
-    if (selected.length > 0) await search(substance, asOf, selected)
+    if (selected.length > 0) await search(substance, asOf, selected, own)
   })
 
   return (
@@ -107,6 +107,9 @@ export function RegulationsPage() {
             onChange={(next) => setExcluded(laws.filter((l) => !next.includes(l)))}
             invalid={submitted && selected.length === 0}
           />
+        )}
+        {!!own?.laws.length && (
+          <p className="text-muted-foreground text-sm">{t('search.ownLists', { laws: own.laws.map(label).join(', ') })}</p>
         )}
         <Button type="submit" className="justify-self-start" disabled={status !== 'ready' || state.status === 'loading'}>
           {state.status === 'loading' && <Spinner />}

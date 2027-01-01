@@ -14,6 +14,7 @@ import { Choice, Text } from '@/features/sds/fields'
 import { databases, type RegDataset } from '@/lib/db/db'
 import { AssessFailed, DatasetRefused, importDataset, MAX_DATASET_BYTES, runAssessment, snapshotsOf } from '@/lib/db/impact'
 import { comparable } from '@/lib/impact/model'
+import { joinSnapshots } from '@/lib/impact/own'
 
 const rowId = (d: RegDataset) => d.id
 const rowName = (d: RegDataset) => d.name
@@ -23,13 +24,14 @@ export function DatasetsPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { workspace, active } = useStudio()
-  const label = useLabel(useLaws().labels)
+  const { labels, own } = useLaws()
+  const label = useLabel(labels)
   const datasets = useLiveQuery(
     () => databases[workspace].regDatasets.where('projectId').equals(active?.id ?? '').sortBy('importedAt'),
     [workspace, active?.id],
   )
   const [name, setName] = useState('')
-  const [file, setFile] = useState<File | null>(null)
+  const [files, setFiles] = useState<File[]>([])
   const [previous, setPrevious] = useState('')
   const [current, setCurrent] = useState('')
   const [asOf, setAsOf] = useState(today)
@@ -48,6 +50,7 @@ export function DatasetsPage() {
     return [
       { id: 'name', label: t('impact.datasetName'), fixed: true, value: rowName, className: 'whitespace-normal' },
       column('law', t('impact.law'), (s) => label(s.law)),
+      { id: 'used', label: t('impact.usedFor'), value: (d) => own?.used.get(d.id)?.map(label).join(' / ') ?? '', className: 'whitespace-normal' },
       column('publisher', t('impact.publisher'), (s) => `${s.source.publisher}: ${s.source.title}`),
       column('retrieved', t('impact.retrieved'), (s) => s.source.retrieved_on, 'max-sm:hidden'),
       column('age', t('impact.daysSince'), (s) => String(Math.max(0, Math.floor((Date.parse(today()) - Date.parse(s.source.retrieved_on)) / 86_400_000)))),
@@ -55,15 +58,22 @@ export function DatasetsPage() {
       column('entries', t('impact.entries'), (s) => String(s.entries.length), 'max-sm:hidden'),
       { ...column('url', t('impact.sourceUrl'), (s) => s.source.url), hidden: true },
     ]
-  }, [t, label])
+  }, [t, label, own])
 
   const add = async () => {
-    if (!active || !file) return
+    if (!active || !files.length) return
     setError('')
     setBusy(true)
     try {
-      if (file.size > MAX_DATASET_BYTES) throw new DatasetRefused(t('impact.tooLarge'))
-      await importDataset(workspace, active.id, name.trim() || file.name, await file.text())
+      if (files.reduce((sum, f) => sum + f.size, 0) > MAX_DATASET_BYTES) throw new DatasetRefused(t('impact.tooLarge'))
+      const texts = await Promise.all(files.map((f) => f.text()))
+      let joined: string
+      try {
+        joined = joinSnapshots(texts)
+      } catch {
+        throw new DatasetRefused(t('impact.notJson'))
+      }
+      await importDataset(workspace, active.id, name.trim() || files[0]!.name, joined)
       setName('')
     } catch (e) {
       setError(e instanceof DatasetRefused ? t('impact.refused', { reason: e.message }) : t('formulation.failed'))
@@ -108,10 +118,10 @@ export function DatasetsPage() {
               <Text id="dataset-name" label={t('impact.datasetName')} value={name} onChange={setName} />
               <Field>
                 <FieldLabel htmlFor="dataset-file">{t('impact.datasetFile')}</FieldLabel>
-                <Input id="dataset-file" type="file" accept=".json,application/json" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+                <Input id="dataset-file" type="file" multiple accept=".json,application/json" onChange={(e) => setFiles([...(e.target.files ?? [])])} />
                 <FieldDescription>{t('impact.datasetHelp')}</FieldDescription>
               </Field>
-              <Button className="justify-self-start" disabled={!file || busy} onClick={() => void add()}>
+              <Button className="justify-self-start" disabled={!files.length || busy} onClick={() => void add()}>
                 {t('impact.add')}
               </Button>
             </section>
