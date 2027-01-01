@@ -89,6 +89,36 @@ describe('reading received files', () => {
     ])
   })
 
+  it.each([
+    'Toluene\t108-88-3\tAsp. Tox. 1',
+    'Toluene\t108-88-3\t01-2119471310-51',
+    'Toluene\t108-88-3\t2-(8)-319',
+    'Toluene\t108-88-3\tC ≥ 3%',
+  ])('takes no amount from %s', (text) => {
+    expect(findComponents([{ location: 'p.1', text }])).toMatchObject([{ min: '', max: '' }])
+  })
+
+  it('reads decimal commas, gazette numbers and a range split over two lines', () => {
+    const read = (...texts: string[]) => findComponents(texts.map((text) => ({ location: 'p.1', text })))[0]
+    expect(read('Toluene\t108-88-3\t1 - 2,9 %')).toMatchObject({ min: '1', max: '2.9', unsure: false })
+    expect(read('化審法', 'ブタン\t106-97-8\t10%\t2-4')).toMatchObject({ min: '10', max: '10', unsure: false })
+    expect(read('10% ~\tCarbon black\t1333-86-4', '15%\tEC: 215-609-9')).toMatchObject({ min: '10', max: '15', unsure: false })
+    expect(read('10% ~\tCarbon black\t1333-86-4')).toMatchObject({ min: '', unsure: true })
+    expect(read('Toluene\t108-88-3\t1≧')).toMatchObject({ min: '', unsure: true })
+  })
+
+  it('leaves a number outside the composition section to a person', () => {
+    const found = findComponents(
+      ['3. Composition/information on ingredients', 'Toluene\t108-88-3\t10%', '4. First aid measures', 'Xylene\t1330-20-7\t20.00'].map(
+        (text) => ({ location: 'p.1', text }),
+      ),
+    )
+    expect(found).toMatchObject([
+      { min: '10', unsure: false },
+      { min: '', max: '', unsure: true },
+    ])
+  })
+
   it('does not take a line with a wrong check digit', () => {
     expect(findComponents([{ location: 'p.1', text: 'Toluene 108-88-4 10%' }])).toEqual([])
   })

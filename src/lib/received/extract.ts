@@ -173,9 +173,39 @@ export async function extractLines(data: Uint8Array, kind: Exclude<FileKind, 'js
 /** Other identifiers that look like amounts: EC numbers, and numbers in a regulation column. */
 const EC_NUMBER = /(?<![\d.-])\d{3}-\d{3}-\d(?![\d-])/g
 
+/** Headings of the composition section and of the one after it, without spaces, in
+ * the words chemilva's reader knows for these languages. */
+const COMPOSITION = /組成(?:及び|、|・)成分|成分及び組成|composition\/informationoningredients|compositionandinformationoningredients|成分\/组成信息|组成\/成分信息/i
+const NEXT_SECTION = /応急措置|応急処置|first-?aidmeasures|急救措施/i
+
+/** Lines of the composition section, or null where no such section holds a CAS number. */
+function compositionSection(lines: TextLine[]): Set<number> | null {
+  const heading = (words: RegExp, text: string) => {
+    const squashed = text.normalize('NFKC').replace(/\s+/g, '')
+    return squashed.length <= 90 && words.test(squashed)
+  }
+  const inside = new Set<number>()
+  let open = false
+  let held = false
+  lines.forEach(({ text }, i) => {
+    if (heading(COMPOSITION, text)) open = true
+    else if (open && heading(NEXT_SECTION, text)) open = false
+    if (open) {
+      inside.add(i)
+      held ||= /\d{2,7}-\d{2}-\d/.test(text.normalize('NFKC'))
+    }
+  })
+  return held ? inside : null
+}
+
+/** "(1)-143" and "2-(8)-319" are Japanese gazette numbers, never amounts. */
+const GAZETTE_NUMBER = /(?:\d[^\S\t]*-[^\S\t]*)?\(\d+\)[^\S\t]*-[^\S\t]*\d+/g
+
 /** A line with a valid CAS number proposes a component for each one. */
 export function findComponents(lines: TextLine[]): FoundComponent[] {
-  return lines.flatMap(({ text, location, component }): FoundComponent[] => {
+  const section = compositionSection(lines)
+  const gazette = lines.some(({ text }) => /官報|化審|安衛/.test(text))
+  return lines.flatMap(({ text, location, component }, index): FoundComponent[] => {
     if (component) return [{ ...component, location, written: '', unsure: false }]
     const normal = text.normalize('NFKC')
     const numbers = [...normal.matchAll(/(?<![\d-])\d{2,7}-\d{2}-\d(?![\d-])/g)].map((m) => m[0]).filter(isValidCas)
@@ -190,14 +220,27 @@ export function findComponents(lines: TextLine[]): FoundComponent[] {
     const rest = normal
       .replace(numbers[0]!, '\t')
       .replace(EC_NUMBER, '\t')
+      .replace(GAZETTE_NUMBER, '\t')
       .replace(/CAS\s*(No\.?|番号|number)?\s*[:：]?/gi, ' ')
-    const amount = readAmount(rest)
+    let amount = readAmount(rest, gazette)
+    // "45% ~" whose upper bound opens the next line.
+    const open = amount.unsure ? /^[^\t]*?[~〜～]/.exec(rest.trimStart())?.[0] : undefined
+    const below = lines[index + 1]?.text.normalize('NFKC').trim().split(/\t|\s{2,}/)[0]
+    if (open && below && !/\d{2,7}-\d{2}-\d/.test(lines[index + 1]!.text)) {
+      const joined = readAmount(`${open} ${below}`)
+      if (joined.min && joined.max && joined.min !== joined.max) amount = joined
+    }
     const name = amount.written
       .split(' / ')
       .reduce((left, part) => (part ? left.replace(part, '\t') : left), rest)
       .split('\t')
       .map((part) => part.trim())
       .find((part) => /\p{L}/u.test(part))
+    // Outside the composition section a number is more often an exposure limit or a
+    // test result than what the product holds.
+    if (section && !section.has(index)) {
+      return [{ name: name ?? '', cas: numbers[0]!, min: '', max: '', written: amount.written.slice(0, 200), unsure: true, location }]
+    }
     return [{ name: name ?? '', cas: numbers[0]!, ...amount, unsure: amount.unsure || scanned, written: amount.written.slice(0, 200), location }]
   })
 }
