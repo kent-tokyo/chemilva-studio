@@ -1,7 +1,9 @@
 import * as React from "react"
 import { cn } from "cn"
+import { useTypedValue } from "@/components/ui/use-typed-value"
 
-function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
+function Textarea({ className, value, defaultValue, ref, onChange, ...props }: React.ComponentProps<"textarea">) {
+  const typed = useTypedValue<HTMLTextAreaElement>(value, ref)
   return (
     <textarea
       data-slot="textarea"
@@ -10,6 +12,12 @@ function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
         className
       )}
       {...props}
+      ref={typed.ref}
+      defaultValue={value ?? defaultValue}
+      onChange={(event) => {
+        onChange?.(event)
+        typed.onTyped()
+      }}
     />
   )
 }
