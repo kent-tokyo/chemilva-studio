@@ -190,3 +190,11 @@ test('lines of the composition section that are not read are shown until a perso
   await expect(page.getByText('Stated as the balance; not calculated.')).toBeVisible()
   await expect(page.getByRole('region', { name: 'Lines not read' })).toHaveCount(0)
 })
+
+test('shows where on the page a candidate was read', async ({ page }, info) => {
+  await setUp(page)
+  await upload(page, 'text.pdf', pdf(['Toluene 108-88-3 10 - 20 %']), 'P-9', '')
+  await page.getByRole('button', { name: 'p.1', exact: true }).click()
+  await expect(page.getByTestId('source-mark')).toBeVisible()
+  await page.screenshot({ path: info.outputPath('source.png') })
+})

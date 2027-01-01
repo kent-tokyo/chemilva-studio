@@ -19,9 +19,25 @@ export class ExtractError extends Error {
   }
 }
 
+/** Where a line stands on a PDF page, as fractions of its width and height from the top left. */
+export interface Area {
+  page: number
+  box: [number, number, number, number]
+}
+
+export function areaOf(page: number, [x0, y0, x1, y1]: number[], width: number, height: number): Area {
+  const part = (v: number, of: number) => Math.min(1, Math.max(0, v / of))
+  return {
+    page,
+    box: [part(Math.min(x0!, x1!), width), part(Math.min(y0!, y1!), height), part(Math.max(x0!, x1!), width), part(Math.max(y0!, y1!), height)],
+  }
+}
+
 export interface TextLine {
   location: string
   text: string
+  /** Set for lines read from a PDF page, so the place can be shown on it. */
+  area?: Area
   /** Set when the file holds structured values, which need no reading of the text. */
   component?: Pick<FoundComponent, 'name' | 'cas' | 'min' | 'max'>
 }
@@ -146,19 +162,25 @@ async function pdfLines(data: Uint8Array): Promise<TextLine[]> {
   if (pdf.numPages > MAX_PAGES) throw new ExtractError('tooManyPages')
   const lines: TextLine[] = []
   for (let number = 1; number <= pdf.numPages; number += 1) {
-    const content = await (await pdf.getPage(number)).getTextContent()
+    const page = await pdf.getPage(number)
+    const view = page.getViewport({ scale: 1 })
+    const content = await page.getTextContent()
     // Pieces at the same height are one line, ordered from the left.
-    const rows = new Map<number, { x: number; end: number; text: string }[]>()
+    const rows = new Map<number, { x: number; end: number; bottom: number; top: number; text: string }[]>()
     for (const item of content.items) {
       if (!('str' in item) || !item.str.trim()) continue
       const y = Math.round(item.transform[5]! / 3)
       const x = item.transform[4]!
-      rows.set(y, [...(rows.get(y) ?? []), { x, end: x + item.width, text: item.str }])
+      const bottom = item.transform[5]!
+      rows.set(y, [...(rows.get(y) ?? []), { x, end: x + item.width, bottom, top: bottom + item.height, text: item.str }])
     }
     for (const [, pieces] of [...rows].sort(([a], [b]) => b - a)) {
       pieces.sort((a, b) => a.x - b.x)
       const text = pieces.map((p, i) => (i > 0 && p.x - pieces[i - 1]!.end > 8 ? `\t${p.text}` : p.text)).join('')
-      lines.push({ location: `p.${number}`, text })
+      const from = view.convertToViewportPoint(pieces[0]!.x, Math.min(...pieces.map((p) => p.bottom)))
+      const to = view.convertToViewportPoint(Math.max(...pieces.map((p) => p.end)), Math.max(...pieces.map((p) => p.top)))
+      const around = [...from, ...to] as number[]
+      lines.push({ location: `p.${number}`, text, area: areaOf(number, around, view.width, view.height) })
     }
   }
   return lines
@@ -206,14 +228,14 @@ export function findComponents(lines: TextLine[]): FoundComponent[] {
   const section = compositionSection(lines)
   const gazette = lines.some(({ text }) => /官報|化審|安衛/.test(text))
   return lines.flatMap(({ text, location, component }, index): FoundComponent[] => {
-    if (component) return [{ ...component, location, written: '', unsure: false }]
+    if (component) return [{ ...component, location, written: '', unsure: false, line: index }]
     const normal = text.normalize('NFKC')
     const numbers = [...normal.matchAll(/(?<![\d-])\d{2,7}-\d{2}-\d(?![\d-])/g)].map((m) => m[0]).filter(isValidCas)
     if (numbers.length === 0) return []
     // Which amount belongs to which of several substances is not decided here.
     if (numbers.length > 1) {
       const written = normal.trim().slice(0, 200)
-      return [...new Set(numbers)].map((cas) => ({ name: '', cas, min: '', max: '', location, written, unsure: true }))
+      return [...new Set(numbers)].map((cas) => ({ name: '', cas, min: '', max: '', location, written, unsure: true, line: index }))
     }
     // A recognised line may be misread, so it is never taken over in bulk.
     const scanned = location.endsWith(' (OCR)')
@@ -239,9 +261,9 @@ export function findComponents(lines: TextLine[]): FoundComponent[] {
     // Outside the composition section a number is more often an exposure limit or a
     // test result than what the product holds.
     if (section && !section.has(index)) {
-      return [{ name: name ?? '', cas: numbers[0]!, min: '', max: '', written: amount.written.slice(0, 200), unsure: true, location }]
+      return [{ name: name ?? '', cas: numbers[0]!, min: '', max: '', written: amount.written.slice(0, 200), unsure: true, location, line: index }]
     }
-    return [{ name: name ?? '', cas: numbers[0]!, ...amount, unsure: amount.unsure || scanned, written: amount.written.slice(0, 200), location }]
+    return [{ name: name ?? '', cas: numbers[0]!, ...amount, unsure: amount.unsure || scanned, written: amount.written.slice(0, 200), location, line: index }]
   })
 }
 

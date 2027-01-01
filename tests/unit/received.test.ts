@@ -32,7 +32,7 @@ describe('reading received files', () => {
     const lines = await extractLines(docx(['Product name: Cleaner A'], [['Toluene', '108-88-3', '10-20%']]), 'docx')
     expect(findProductName(lines)).toEqual({ name: 'Cleaner A', location: 'para 1' })
     expect(findComponents(lines)).toEqual([
-      { name: 'Toluene', cas: '108-88-3', min: '10', max: '20', location: 'table 1 row 1', written: '10-20%', unsure: false },
+      { name: 'Toluene', cas: '108-88-3', min: '10', max: '20', location: 'table 1 row 1', written: '10-20%', unsure: false, line: 1 },
     ])
   })
 
@@ -41,13 +41,20 @@ describe('reading received files', () => {
     XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([['Name', 'CAS', 'wt%'], ['Ethanol', '64-17-5', '5']]), 'List')
     const data = new Uint8Array(XLSX.write(book, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer)
     expect(findComponents(await extractLines(data, 'xlsx'))).toEqual([
-      { name: 'Ethanol', cas: '64-17-5', min: '5', max: '5', location: 'List!A2', written: '5', unsure: false },
+      { name: 'Ethanol', cas: '64-17-5', min: '5', max: '5', location: 'List!A2', written: '5', unsure: false, line: 1 },
     ])
   })
 
   it('reads PDF text with its page, and nothing from a page without text', async () => {
     const found = findComponents(await extractLines(pdf(['Toluene 108-88-3 10 - 20 %']), 'pdf'))
     expect(found).toMatchObject([{ cas: '108-88-3', min: '10', max: '20', location: 'p.1' }])
+    const [line] = await extractLines(pdf(['Toluene']), 'pdf')
+    expect(line!.area!.page).toBe(1)
+    const [left, top, right, bottom] = line!.area!.box
+    expect(left).toBeGreaterThan(0)
+    expect(right).toBeGreaterThan(left)
+    expect(bottom).toBeGreaterThan(top)
+    expect(bottom).toBeLessThan(0.5)
     expect(await extractLines(pdf([]), 'pdf')).toEqual([])
   })
 

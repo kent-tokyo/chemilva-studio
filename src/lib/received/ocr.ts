@@ -1,6 +1,6 @@
 // Recognises the text of a scanned PDF in this browser. What it returns is a guess at the
 // page: every line is marked, and nothing from it counts until a person checks it.
-import { ExtractError, type TextLine } from './extract'
+import { areaOf, ExtractError, type TextLine } from './extract'
 
 export const MAX_OCR_PAGES = 20
 export const OCR_MARK = ' (OCR)'
@@ -41,9 +41,13 @@ export async function ocrPdf(data: Uint8Array, language: OcrLanguage, progress: 
       canvas.width = Math.ceil(viewport.width)
       canvas.height = Math.ceil(viewport.height)
       await page.render({ canvas, viewport }).promise
-      const { data: found } = await worker.recognize(canvas)
-      for (const text of found.text.split('\n')) {
-        if (text.trim()) lines.push({ location: `p.${number}${OCR_MARK}`, text: joinCjk(text.trim()) })
+      const { data: found } = await worker.recognize(canvas, {}, { blocks: true })
+      for (const line of (found.blocks ?? []).flatMap((b) => b.paragraphs).flatMap((p) => p.lines)) {
+        const text = line.text.trim()
+        const { x0, y0, x1, y1 } = line.bbox
+        if (text) {
+          lines.push({ location: `p.${number}${OCR_MARK}`, text: joinCjk(text), area: areaOf(number, [x0, y0, x1, y1], canvas.width, canvas.height) })
+        }
       }
     }
     return lines
