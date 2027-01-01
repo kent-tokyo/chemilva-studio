@@ -21,7 +21,7 @@ export const en = {
   },
   search: {
     substance: 'CAS number or exact name', asOf: 'Basis date', laws: 'Regulations', run: 'Search', check: 'Check', running: 'Searching…',
-    required: 'Enter a CAS number or a name.', dateRequired: 'Enter a date.', lawRequired: 'Choose at least one regulation.',
+    required: 'Enter a CAS number or a name.', dateRequired: 'Enter a date.', ownLists: 'From lists you imported: {{laws}}', lawRequired: 'Choose at least one regulation.',
     invalid: 'This is not a valid CAS number. Check the digits, for example 71-43-2.', failed: 'The search failed. Nothing was changed.',
     loadingLaws: 'Loading the bundled lists…', lawsFailed: 'The engine could not be loaded.', queried: 'Searched as {{query}}',
   },
@@ -259,7 +259,7 @@ export const en = {
   impact: { daysSince: 'Days since retrieved',
     datasetName: 'Name',
     datasetFile: 'Registry snapshot (JSON)',
-    datasetHelp: 'A JSON array of registry snapshots (schema version 2). The engine checks it before it is stored.',
+    datasetHelp: "A JSON array of registry snapshots (schema version 2). Select several files to store them as one dataset. The engine checks it before it is stored. For laws without a bundled list (such as China's Catalogue of Hazardous Chemicals), substance search and batch check use the dataset retrieved most recently.", usedFor: 'Used in checks', notJson: 'One of the files is not JSON.',
     import: 'Import a list',
     add: 'Import',
     tooLarge: 'the file is over 20 MB',

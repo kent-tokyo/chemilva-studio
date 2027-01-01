@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { queryKey, toQuery, type Query } from '@/lib/engine/cas'
 import { screen } from '@/lib/engine/client'
-import type { LabelMap, LawResult } from '@/lib/engine/schema'
+import type { LabelMap, LawResult, OwnLists } from '@/lib/engine/schema'
 
 export type SearchState =
   | { status: 'idle' | 'loading' }
@@ -13,13 +13,13 @@ export function useSearch() {
   const [state, setState] = useState<SearchState>({ status: 'idle' })
   const latest = useRef(0)
 
-  const search = async (input: string, asOf: string, laws: string[]) => {
+  const search = async (input: string, asOf: string, laws: string[], own?: OwnLists) => {
     const query = toQuery(input)
     if (!query) return
     const id = ++latest.current
     setState({ status: 'loading' })
     try {
-      const { outcomes, labels } = await screen([{ key: queryKey(query), query }], laws, asOf)
+      const { outcomes, labels } = await screen([{ key: queryKey(query), query }], laws, asOf, own)
       if (id !== latest.current) return
       const outcome = outcomes[0]!
       if (!outcome.ok) return setState({ status: 'error', error: outcome.error })

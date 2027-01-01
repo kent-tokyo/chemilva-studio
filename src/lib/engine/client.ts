@@ -14,6 +14,7 @@ import type {
   Expansion,
   LabelMap,
   Lookup,
+  OwnLists,
   ScreenItem,
   ScreenOutcome,
 } from './schema'
@@ -119,8 +120,8 @@ export async function expand(input: CompositionInput) {
   return data as ExpandOutcome
 }
 
-export async function screen(items: ScreenItem[], laws: string[], asOf: string) {
-  const { data, labels } = await call({ type: 'screen', items, laws, asOf })
+export async function screen(items: ScreenItem[], laws: string[], asOf: string, own?: OwnLists) {
+  const { data, labels } = await call({ type: 'screen', items, laws, asOf, own })
   return { outcomes: data as ScreenOutcome[], labels }
 }
 

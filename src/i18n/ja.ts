@@ -23,7 +23,7 @@ export const ja: Dictionary = {
   },
   search: {
     substance: 'CAS番号または正確な名称', asOf: '基準日', laws: '対象制度', run: '検索', check: '照会', running: '検索中…',
-    required: 'CAS番号か名称を入力してください。', dateRequired: '日付を入力してください。', lawRequired: '制度を1つ以上選んでください。',
+    required: 'CAS番号か名称を入力してください。', dateRequired: '日付を入力してください。', ownLists: '取り込んだリストで照合する法令：{{laws}}', lawRequired: '制度を1つ以上選んでください。',
     invalid: 'CAS番号として正しくありません。数字を確認してください（例：71-43-2）。', failed: '検索に失敗しました。データは変更されていません。',
     loadingLaws: '収録リストを読み込み中…', lawsFailed: 'エンジンを読み込めませんでした。', queried: '照会した入力：{{query}}',
   },
@@ -261,7 +261,7 @@ export const ja: Dictionary = {
   impact: { daysSince: '取得からの日数',
     datasetName: '名称',
     datasetFile: '規制リストのスナップショット（JSON）',
-    datasetHelp: 'レジストリスナップショット（schema version 2）のJSON配列です。保存前にエンジンが検証します。',
+    datasetHelp: 'レジストリスナップショット（schema version 2）のJSON配列です。複数ファイルを選ぶと1つのリストとして保存します。保存前にエンジンが検証します。同梱リストのない法令（中国の危険化学品目録など）は、取得日が最も新しいリストを規制検索と一括照合に使います。', usedFor: '照合に使用', notJson: 'JSONでないファイルがあります。',
     import: 'リストを取り込む',
     add: '取り込む',
     tooLarge: 'ファイルが20MBを超えています',

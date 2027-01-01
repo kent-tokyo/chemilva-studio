@@ -23,7 +23,7 @@ export const zhCN: Dictionary = {
   },
   search: {
     substance: 'CAS号或准确名称', asOf: '基准日期', laws: '适用法规', run: '检索', check: '查询', running: '检索中…',
-    required: '请输入CAS号或名称。', dateRequired: '请输入日期。', lawRequired: '请至少选择一项法规。',
+    required: '请输入CAS号或名称。', dateRequired: '请输入日期。', ownLists: '使用导入清单比对的法规：{{laws}}', lawRequired: '请至少选择一项法规。',
     invalid: '不是有效的CAS号，请核对数字（例如 71-43-2）。', failed: '检索失败，数据未更改。',
     loadingLaws: '正在加载内置清单…', lawsFailed: '引擎加载失败。', queried: '查询内容：{{query}}',
   },
@@ -261,7 +261,7 @@ export const zhCN: Dictionary = {
   impact: { daysSince: '获取后天数',
     datasetName: '名称',
     datasetFile: '法规清单快照（JSON）',
-    datasetHelp: '注册表快照（schema version 2）的 JSON 数组。保存前由引擎校验。',
+    datasetHelp: '注册表快照（schema version 2）的JSON数组。选择多个文件时会保存为一个清单。保存前由引擎校验。对于没有内置清单的法规（如中国《危险化学品目录》），法规检索和批量比对使用获取日期最新的清单。', usedFor: '用于比对', notJson: '有文件不是JSON。',
     import: '导入清单',
     add: '导入',
     tooLarge: '文件超过 20 MB',
