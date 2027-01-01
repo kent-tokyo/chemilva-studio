@@ -122,9 +122,19 @@ test('a label from an issued SDS: placing by keyboard, export, print and codes',
   await page.getByLabel('Top (mm)').fill('20')
   await expect(page.getByText('Barcode overlaps', { exact: false }).or(page.getByText('overlaps Barcode', { exact: false })).first()).toBeVisible()
   // Moved to free space beside the pictograms.
-  await page.getByLabel('Left (mm)').fill('55')
-  await page.getByLabel('Top (mm)').fill('7')
-  await page.getByLabel('Height (mm)').fill('10')
+  // A value typed while the page is still applying the last change can be put back (React renders
+  // before it has seen the typing), so each is typed until the label has it, as a person would.
+  const barcode = label.locator('[data-handle="barcode"]')
+  for (const [field, value, attribute] of [
+    ['Left (mm)', '55', 'x'],
+    ['Top (mm)', '7', 'y'],
+    ['Height (mm)', '10', 'height'],
+  ] as const) {
+    await expect(async () => {
+      await page.getByLabel(field).fill(value)
+      await expect(barcode).toHaveAttribute(attribute, value, { timeout: 1000 })
+    }).toPass()
+  }
   await expect(page.getByTestId('save-state')).toContainText('Saved')
   await page.reload()
   await expect(label.locator('[data-handle="barcode"]')).toHaveAttribute('x', '55')

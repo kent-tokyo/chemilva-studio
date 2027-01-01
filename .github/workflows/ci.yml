@@ -53,7 +53,7 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.63.0-noble
       options: --user 1001
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -63,7 +63,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright test formulations trade -g "suppliers, duplicate|transport:" --project=webkit --repeat-each=60 --max-failures=1 --reporter=line
+      - run: npm run test:e2e
         env:
           CROSS: '1'
       # The page as it was at the failure. It goes to the log, which can be read where artifacts cannot be downloaded.

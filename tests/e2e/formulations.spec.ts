@@ -1,7 +1,4 @@
 import { expect, test, type Page } from '@playwright/test'
-import { watchTextareas } from './diag'
-
-watchTextareas()
 
 async function register(page: Page, name: string) {
   await page.goto('/products')
